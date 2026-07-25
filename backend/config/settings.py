@@ -10,8 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
+import dj_database_url
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -22,16 +24,51 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / '.env')
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+# Einstellungen kommen aus Umgebungsvariablen (Prod) mit lokal-sicheren
+# Defaults (Entwicklung). Siehe .env.example und deploy/DEPLOY.md.
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-1n8zvz*xk0t!da0svskxe+tk4cuuk9vlhnfwh%+=pyj^_7u+tn'
+
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name, default=''):
+    return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Default True = bequemes lokales Entwickeln. In Prod MUSS die Server-.env
+# DJANGO_DEBUG=False setzen (siehe deploy/DEPLOY.md).
+DEBUG = _env_bool('DJANGO_DEBUG', True)
 
-ALLOWED_HOSTS = []
+# SECURITY WARNING: keep the secret key used in production secret!
+# In Prod MUSS DJANGO_SECRET_KEY gesetzt sein; lokal genuegt der Dev-Fallback.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or (
+    'django-insecure-dev-only-key-not-for-production' if DEBUG else ''
+)
+if not SECRET_KEY:
+    raise RuntimeError('DJANGO_SECRET_KEY fehlt (Pflicht, wenn DEBUG=False).')
+
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+
+# Fuer Admin/POST hinter HTTPS-Proxy (nginx/Cloudflare), z.B.
+# https://pokedex.friggemann.eu
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+# Hinter nginx/Cloudflare terminiert HTTPS am Proxy; Django erkennt es am Header.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Cookies nur ueber HTTPS ausliefern (Prod); lokal aus fuer http://127.0.0.1.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+# Prod-Haertung. Den HTTP->HTTPS-Redirect macht nginx (deshalb hier KEIN
+# SECURE_SSL_REDIRECT - sonst liefe der direkte gunicorn-Health-Check auf 301).
+if not DEBUG:
+    # HSTS: Browser merkt sich HTTPS-Pflicht. Konservativ (30 Tage), ohne
+    # includeSubDomains/preload, damit es nur diese Subdomain betrifft.
+    SECURE_HSTS_SECONDS = 2592000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
 
 
 # Application definition
@@ -55,6 +92,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Liefert Djangos eigene Statik (Admin, DRF) unter gunicorn aus.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     # CORS so frueh wie moeglich, vor CommonMiddleware
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -88,20 +127,29 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            # SQLite erlaubt nur EINEN Schreiber gleichzeitig. Das Frontend holt
-            # beim Start aber alle 18 Typen parallel - die wollen alle cachen.
-            # WAL: Lesen und Schreiben blockieren sich nicht mehr gegenseitig.
-            'init_command': 'PRAGMA journal_mode=WAL;',
-            # Ein wartender Schreiber gibt nicht sofort auf, sondern 20 Sekunden.
-            'timeout': 20,
-        },
+# Prod: Postgres via DATABASE_URL. Lokal (ohne die Variable): SQLite, Null-Setup.
+if os.environ.get('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.parse(
+            os.environ['DATABASE_URL'],
+            conn_max_age=600,
+        ),
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            'OPTIONS': {
+                # SQLite erlaubt nur EINEN Schreiber gleichzeitig. Das Frontend
+                # holt beim Start alle 18 Typen parallel - die wollen alle cachen.
+                # WAL: Lesen und Schreiben blockieren sich nicht mehr gegenseitig.
+                'init_command': 'PRAGMA journal_mode=WAL;',
+                # Ein wartender Schreiber gibt nicht sofort auf, sondern 20 Sekunden.
+                'timeout': 20,
+            },
+        }
+    }
 
 
 # Password validation
@@ -139,6 +187,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+# collectstatic sammelt hierhin; WhiteNoise liefert es unter gunicorn aus
+# (nur Djangos eigene Statik: Admin, DRF-Browsable-API). Das App-Frontend
+# liefert nginx separat aus /var/www/pokedex.friggemann.eu.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        # Komprimiert, ohne Manifest-Hashing -> keine "missing manifest"-Fallen.
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

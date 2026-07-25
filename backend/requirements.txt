@@ -4,3 +4,8 @@ drf-spectacular==0.29.0
 django-cors-headers==4.9.0
 requests==2.34.2
 python-dotenv==1.2.2
+# Deployment (M4): WSGI-Server, Statik-Auslieferung, Postgres, DATABASE_URL
+gunicorn==23.0.0
+whitenoise==6.11.0
+psycopg[binary]==3.2.10
+dj-database-url==3.0.1
