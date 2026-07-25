@@ -54,6 +54,12 @@ LIVING_README.md
 dist/
 build/
 
+# Django (lokale DB + gesammelte Statik gehoeren nicht ins Repo)
+backend/db.sqlite3
+backend/db.sqlite3-wal
+backend/db.sqlite3-shm
+backend/staticfiles/
+
 # Coverage Reports
 coverage/
 *.lcov

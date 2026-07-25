@@ -14,9 +14,15 @@ const sprite = (id) =>
 
 const $ = (id) => document.getElementById(id);
 
-/* Echte Daten aus dem Django-Backend (Port 8000). Läuft es nicht, springt
-   die App auf die eingebaute Fallback-Liste – filtern geht dann nicht. */
-const BACKEND = "http://127.0.0.1:8000";
+/* Backend-Adresse. In Produktion liegen Frontend und Backend hinter derselben
+   nginx-Origin – dann ist BACKEND leer und alle Aufrufe gehen relativ (/api/...).
+   Nur bei lokaler Getrennt-Entwicklung (Frontend auf :3000 via `npm start` oder
+   :5500 via Live Server) zeigt es auf das separat laufende Django (:8000).
+   Läuft das Backend nicht, springt die App auf die eingebaute Fallback-Liste. */
+const LOCAL_FRONTEND_PORTS = ["3000", "5500"];
+const BACKEND = LOCAL_FRONTEND_PORTS.includes(location.port)
+  ? "http://127.0.0.1:8000"
+  : "";
 
 const PAGE = 24; // eine Seite, nicht der halbe Pokédex
 
