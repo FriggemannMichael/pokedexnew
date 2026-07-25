@@ -4,298 +4,145 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=fff)
 ![Django](https://img.shields.io/badge/Django-REST%20Framework-092e20?style=for-the-badge&logo=django&logoColor=fff)
-![Status](https://img.shields.io/badge/Status-Lernprojekt-4c8bf5?style=for-the-badge)
 
-Ein moderner Pokédex mit Team-Builder, Liga-Modus mit Orden, Arena-Kämpfen, Trainer-Duellen und optionaler KI-Unterstützung über das Django-Backend.
+**Full-Stack-Pokédex mit Team-Builder, Liga-Modus, echtem Kampfsystem und serverseitiger KI.** Vanilla-JS-Frontend, Django-REST-Backend.
 
----
-
-## Inhaltsverzeichnis
-
-- [Über das Projekt](#über-das-projekt)
-- [Highlights](#highlights)
-- [Features](#features)
-- [Demo-Vorschau](#demo-vorschau)
-- [Screenshots](#screenshots)
-- [Technologien](#technologien)
-- [Installation](#installation)
-- [Konfiguration](#konfiguration)
-- [Projektstruktur](#projektstruktur)
-- [Lokale Speicherung](#lokale-speicherung)
-- [API und KI](#api-und-ki)
-- [Bekannte Einschränkungen](#bekannte-einschränkungen)
-- [Roadmap](#roadmap)
-- [Weiterführende Doku](#weiterführende-doku)
-- [Lizenz](#lizenz)
+![Pokédex Desktop](./assets/screenshots/dex-desktop.png)
 
 ---
 
-## Über das Projekt
+Der Browser bekommt seine Pokémon-Daten nicht direkt von der [PokéAPI](https://pokeapi.co/), sondern über ein Django-Backend, das die Antworten cached, die KI-Anfragen bündelt und mit Konto Team, Favoriten, Presets, Orden und Kampfhistorie in einer echten Datenbank hält. Ohne Konto läuft alles genauso, nur bleiben die Daten lokal im `localStorage`.
 
-`Pokedex New` besteht aus zwei Teilen: einem statischen Frontend, das ein kleiner Express-Server ausliefert, und einem Django-Backend. Das Backend cached die PokéAPI serverseitig, stellt die KI-Endpunkte bereit und speichert mit Konto Team, Favoriten, Presets, Orden und Kampfhistorie in der Datenbank. Ohne Konto bleiben diese Daten im `localStorage` des Browsers – die App läuft dann genauso, nur ohne Geräte-Sync.
+Zwei Details, auf die ich stolz bin: das Kampfsystem rechnet mit einer **echten Schadensformel** (STAB, Typ-Effektivität, Volltreffer, Statusstufen), und die **KI-Keys tauchen nie im Frontend auf** – jeder Provider wird ausschließlich vom Backend angesprochen.
 
-Die KI-Provider (Groq, Mistral, Gemini, OpenRouter) werden ausschließlich vom Backend angesprochen; API-Keys tauchen nie im Frontend auf.
+## Was das Projekt kann
 
-**Projektstatus:** Stand 18.07.2026
+- **Pokédex** – Suche über den ganzen Dex, Typ-Filter mit allen 18 Typen, Detailkarte mit Stats, Entwicklung und Attacken
+- **Team-Builder** – sechs Slots direkt aus dem Dex, Professor-Eich-Rat (optional per KI), Team-Presets speichern/laden/löschen
+- **Liga** – acht Arenen in fester Reihenfolge plus Champ, Orden sammeln, steigende Level
+- **Kampfsystem** – Arena-Kämpfe mit echter Schadensformel; Auto-Modus als Standard oder Attacken selbst wählen
+- **Trainer-Duelle** – echte Teams anderer Nutzer als Gegner, plus Rangliste
+- **Konto & Sync** – Token-Login; Team, Favoriten, Presets, Orden und Kämpfe geräteübergreifend in der Datenbank
 
-## Highlights
-
-| Bereich | Beschreibung |
-| --- | --- |
-| Pokédex | Suche über den ganzen Pokédex, Typ-Filter, Ansichts-Chips, Detail-Sheet |
-| Team | Sechs Slots, Professor-Eich-Rat (optional per KI), gespeicherte Teams |
-| Liga | Acht Arenen plus Champ, Orden sammeln, steigende Level |
-| Kampf | Arena-Kämpfe mit echter Schadensformel; Auto-Modus oder selbst steuern |
-| Trainer | Echte Teams anderer Nutzer als Gegner plus Rangliste |
-| Konto | Token-Login; Team, Favoriten, Presets, Orden und Kämpfe in der Datenbank |
-
-## Features
-
-### Pokédex und Oberfläche
-
-| Feature | Status |
-| --- | --- |
-| Pokémon-Daten über den Backend-Cache laden | Fertig |
-| Suche über den ganzen Pokédex (lädt fehlende Treffer nach) | Fertig |
-| Typ-Filter mit allen 18 Typen und Kontext-Hintergrund | Fertig |
-| Ansichts-Chips: Alle / Favoriten / Mein Pokédex | Fertig |
-| Detail-Sheet mit Beschreibung, Stats, Entwicklung und Attacken | Fertig |
-| Favoriten direkt auf der Karte | Fertig |
-| Nachthimmel-Intro mit Konto-Wahl | Fertig |
-
-### Team
-
-| Feature | Status |
-| --- | --- |
-| Team mit sechs Slots, direkt aus dem Pokédex befüllt | Fertig |
-| Einzelne Pokémon entfernen, Zähler und Team-Färbung | Fertig |
-| Professor-Eich-Hinweis, auf Wunsch mit echtem KI-Rat | Fertig |
-| Team-Presets speichern, laden und löschen | Fertig |
-
-### Liga und Kampf
-
-| Feature | Status |
-| --- | --- |
-| Liga mit acht Arenen in fester Reihenfolge plus Champ | Fertig |
-| Orden sammeln; ein Sieg schaltet die nächste Arena frei | Fertig |
-| Arena-Kampf: Auto-Modus als Standard, Attacken selbst wählbar | Fertig |
-| Schadensformel mit STAB, Effektivität, Volltreffern und Statusstufen | Fertig |
-| Arenaleiter-Dialoge mit optionaler KI | Fertig |
-| Andere Trainer als Gegner plus Rangliste | Fertig |
-| Kampfhistorie mit Sieg/Niederlage, Schaden und Zügen | Fertig |
-
-### Konto und Sync
-
-| Feature | Status |
-| --- | --- |
-| Registrieren, Anmelden und Abmelden (Token-Auth) | Fertig |
-| Sync von Team, Favoriten, Presets, Orden und Kämpfen | Fertig |
-| Statistik-Kacheln im Konto-Bereich | Fertig |
-
-## Demo-Vorschau
-
-### Hauptworkflow
-
-```mermaid
-flowchart LR
-  A[Pokédex durchsuchen] --> B[Pokémon öffnen]
-  B --> C[Favorisieren]
-  B --> D[Zum Team hinzufügen]
-  D --> E[Eichs Rat einholen]
-  D --> F[Arena herausfordern]
-  F --> G[Orden sammeln]
-  G --> H[Trainer-Duelle und Rangliste]
-```
-
-### Desktop-Skizze
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ POKÉDX       [ Pokédex | Team | Kampf | Konto ]   (Anmelden) │
-├──────────────────────────────────────────────────────────────┤
-│ [ Pokémon suchen … ]                                   (Typ) │
-│ (Alle) (Favoriten) (Mein Pokédex)                            │
-│                                                              │
-│ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐  │
-│ │♥ #001  +│ │♥ #002  +│ │♥ #003  +│ │♥ #004  +│ │♥ #005  +│  │
-│ │ Bisasam │ │Bisaknosp│ │Bisaflor │ │Glumanda │ │ Glutexo │  │
-│ └─────────┘ └─────────┘ └─────────┘ └─────────┘ └─────────┘  │
-└──────────────────────────────────────────────────────────────┘
-
-Am Handy wandern die vier Tabs in eine Leiste am unteren Rand.
-```
+Die vollständige Feature-Liste steht in [FEATURES.md](./FEATURES.md).
 
 ## Screenshots
 
-Die Screenshots werden mit Playwright aus der laufenden App erzeugt (Backend muss dazu laufen):
+| Detailkarte | Team |
+| --- | --- |
+| ![Detailkarte](./assets/screenshots/detail-sheet.png) | ![Team](./assets/screenshots/team.png) |
 
-```powershell
-npm run screenshots
+| Liga | Mobile |
+| --- | --- |
+| ![Liga](./assets/screenshots/liga.png) | ![Mobile](./assets/screenshots/mobile.png) |
+
+Die Screenshots entstehen mit Playwright aus der laufenden App (`npm run screenshots`, Backend muss laufen).
+
+## Architektur
+
+Frontend und Backend laufen getrennt. Der Express-Server liefert nur die statischen Dateien aus; alle Daten holt der Browser per REST vom Django-Backend, das als **Cache**, **KI-Proxy** und **Konto-Speicher** dient.
+
+```mermaid
+flowchart LR
+  B[Browser<br/>Vanilla-JS-Frontend] -->|statische Dateien| E[Express · :3000]
+  B -->|REST / JSON| D[Django + DRF · :8000]
+  D -->|Cache 7 Tage| P[(PokéAPI)]
+  D -->|Prompt + Key| AI[KI-Provider<br/>Groq · Mistral · Gemini · OpenRouter]
+  D --> DB[(SQLite<br/>Konten · Team · Kämpfe)]
 ```
 
-| Ansicht | Vorschau |
-| --- | --- |
-| Pokédex Desktop | ![Pokédex Desktop](./assets/screenshots/dex-desktop.png) |
-| Detail-Sheet | ![Detail-Sheet](./assets/screenshots/detail-sheet.png) |
-| Team | ![Team](./assets/screenshots/team.png) |
-| Liga | ![Liga](./assets/screenshots/liga.png) |
-| Mobile Ansicht | ![Mobile Ansicht](./assets/screenshots/mobile.png) |
+Der Endpoint `/api/pokemon/` nimmt dem Browser Arbeit ab: Er holt Liste **und** alle 20 Detailseiten parallel und liefert sie fertig aufbereitet – eine Anfrage statt 21.
 
-## Technologien
+## API-Überblick
+
+Ein Auszug der Kern-Endpoints – die vollständige Tabelle steht in [backend/README.md](./backend/README.md):
+
+```text
+GET  /api/pokemon/?offset=0&limit=20     # eine Seite fertiger Pokémon (aus dem Cache)
+GET  /api/pokemon/by-type/{typ}/         # gefiltert auf einen Typ
+GET  /api/pokemon/names/                 # deutsche Namen für die Suche
+POST /api/auth/login                     # Token-Login
+POST /api/ai/team-advice                 # Professor Eichs Rat (KI im Backend)
+GET  /api/team                           # Team des angemeldeten Nutzers
+```
+
+## Tech-Stack
 
 | Technologie | Verwendung |
 | --- | --- |
-| HTML5 | Grundstruktur der App |
-| CSS3 | Layout, Responsive Design, Karten, Modal- und Battle-UI |
-| JavaScript ES6+ | Frontend-Logik, Module, State, DOM-Updates |
-| Node.js | Lokale Laufzeit für den Frontend-Server |
-| Express | Statische Auslieferung des Frontends |
+| HTML5 / CSS3 | Struktur, responsives Layout, Karten-, Modal- und Battle-UI |
+| JavaScript ES6+ | Frontend-Logik (`js/app/*`, klassische Skripte mit gemeinsamem Scope) |
+| Node.js / Express | Statische Auslieferung des Frontends |
 | Django + DRF | Backend: PokéAPI-Cache, Token-Auth, Konto-Daten, KI-Proxy |
-| PokeAPI | Pokémon-Daten, Typen, Stats und Sprites (über den Backend-Cache) |
+| SQLite | Lokale Datenbank für Konten und Nutzerdaten |
+| PokéAPI | Pokémon-Daten, Typen, Stats und Sprites (über den Backend-Cache) |
 | Groq / Mistral / Gemini / OpenRouter | Optionale KI-Provider für Analyse und Strategie |
 
-## Installation
+## Schnellstart
 
-### Voraussetzungen
-
-- Node.js
-- npm
-- Optional: API-Key für mindestens einen KI-Provider
-
-### Setup
-
-Frontend:
+Frontend und Backend laufen in zwei Terminals.
 
 ```bash
+# Frontend (Terminal 1)
 npm install
+npm start                     # http://localhost:3000
 ```
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-Backend (einmalig):
-
-```powershell
+# Backend (Terminal 2, einmalig einrichten)
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py runserver    # http://127.0.0.1:8000
 ```
 
-### Starten
-
-Beide Server laufen getrennt:
-
-```bash
-npm start                  # Frontend auf http://localhost:3000
-```
-
-```powershell
-cd backend
-python manage.py runserver # Backend auf http://127.0.0.1:8000
-```
+Läuft das Backend nicht, fällt das Frontend auf einen kleinen PokéAPI-Fallback zurück; die KI-Funktionen sind dann still deaktiviert.
 
 ## Konfiguration
 
-Die gesamte KI-Konfiguration (Groq, Mistral, Gemini, OpenRouter) gehört dem Django-Backend: `backend/config/settings.py` liest die `.env` aus dem Projektwurzelverzeichnis per `load_dotenv` ein, und nur dort werden die Keys benutzt. Der Express-Server liest aus derselben Datei ausschließlich `PORT`:
+Die KI-Konfiguration gehört komplett dem Backend. `backend/config/settings.py` liest die `.env` aus dem Projektwurzelverzeichnis; nur dort werden die Keys benutzt. Der Express-Server liest daraus ausschließlich `PORT`.
 
 ```env
 GROQ_API_KEY=your-groq-api-key
-GROQ_MODEL=llama-3.1-8b-instant
 MISTRAL_API_KEY=your-mistral-api-key
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash
 OPENROUTER_API_KEY=your-openrouter-api-key
-OPENROUTER_MODEL=meta-llama/llama-3.1-8b-instruct
-AI_PROVIDER=
+AI_PROVIDER=          # wer zuerst gefragt wird; leer = groq
 PORT=3000
 ```
 
-Mindestens ein AI-Key ist nur nötig, wenn KI-Funktionen genutzt werden sollen. Die reine Pokédex- und Team-Funktionalität läuft ohne AI-Key.
+Mindestens ein Key ist nur nötig, wenn KI-Funktionen genutzt werden sollen. Pokédex, Team und Kampf laufen ohne KI-Key. Vollständiges Beispiel: [.env.example](./.env.example).
 
 ## Projektstruktur
 
-| Datei / Bereich | Zweck |
+| Bereich | Zweck |
 | --- | --- |
 | `index.html` | Grundlayout und feste Ladereihenfolge der Frontend-Skripte |
 | `js/app/*` | Frontend-Logik: klassische Skripte mit gemeinsamem globalem Scope |
 | `server.js` | Express-Server für die statische Auslieferung |
 | `assets/css/design/*` | Styles des abgenommenen Designs (Shell, Dex, Team, Sheet, Kampf, Intro, Footer) |
-| `assets/icon/*` | SVG-Icons für Pokémon-Typen |
-| `assets/img/9.png` | Favicon / Pokéball-Asset |
 | `backend/` | Django-Backend: PokéAPI-Cache, Auth, Konto-Daten, KI-Endpoints |
 | `test/*` | Frontend-Unit-Tests (`node --test`) |
 | `tools/capture-screenshots.js` | Playwright-Skript für die README-Screenshots |
 
-## Lokale Speicherung
+## Dokumentation
 
-Die App speichert nutzerbezogene Daten im Browser:
+- [FEATURES.md](./FEATURES.md) – vollständiger Feature-Katalog inklusive Modul-Übersicht des Frontends
+- [backend/README.md](./backend/README.md) – Backend-Setup, komplette Endpoint-Tabelle und wie Cache, KI und Auth funktionieren
+- [.env.example](./.env.example) – Beispielkonfiguration (KI-Keys fürs Backend, Port des Frontend-Servers)
 
-| Key | Inhalt |
-| --- | --- |
-| `pokemonTeam` | Aktuelles Team |
-| `pokemonFavorites` | Favorisierte Pokémon |
-| `pokemonTeamPresets` | Gespeicherte Team-Presets |
-| `pokemonBattleHistory` | Verlauf und Statistiken der Kämpfe |
-| `pokemonBadges` | Gewonnene Arena-Orden |
-| `pokedexToken` | Login-Token für das Backend (nur mit Konto) |
-| `pokedexIntroGesehen` | Merker, dass das Intro schon gezeigt wurde |
+## Status & Roadmap
 
-Mit Konto werden Team, Favoriten, Presets, Orden und Kämpfe zusätzlich auf dem Server gespeichert (`js/app/sync.js`) und beim Login auf andere Geräte übernommen.
+Lern- und Portfolioprojekt. Das Backend ist in Meilensteinen entstanden: **M1** (Gerüst), **M2** (PokéAPI- und KI-Proxy) und **M3** (Login, Konto-Daten, Sync) sind fertig. Als Nächstes steht **M4 – DevSecOps** an: env-basierte Settings, Deployment und CI.
 
-## API und KI
+Bekannte Einschränkungen:
 
-### PokéAPI (über den Backend-Cache)
-
-Das Frontend fragt die PokéAPI nicht direkt an, sondern geht über das Django-Backend, das die Antworten serverseitig cached:
-
-```text
-GET http://127.0.0.1:8000/api/pokemon/?offset=0&limit=20
-GET http://127.0.0.1:8000/api/pokemon/by-type/{type}/
-GET http://127.0.0.1:8000/api/pokeapi/pokemon/{id}
-```
-
-Das spart wiederholte Browser-Requests an `https://pokeapi.co` und liefert Listen samt Details in einer Antwort.
-
-### KI (im Django-Backend)
-
-Die KI-Funktionen – Team-Analyse, Strategieauswertung, Kampfkommentare und Dialoge – laufen komplett im Backend. Für jede gibt es einen eigenen Endpoint (`/api/ai/team-advice`, `/api/ai/battle-commentary`, `/api/ai/gym-dialogue`, `/api/ai/team-analysis`, `/api/ai/gym-strategy`). Das Frontend schickt nur Rohdaten wie das Team; den Prompt baut Django (`backend/api/prompts.py`).
-
-Unterstützte Provider:
-
-- Groq
-- Mistral
-- Gemini
-- OpenRouter
-
-Das Backend fragt der Reihe nach jeden Anbieter, für den ein Key hinterlegt ist – `AI_PROVIDER` (`groq`, `mistral`, `gemini` oder `openrouter`) zuerst, sonst Groq. Antwortet einer nicht, übernimmt der nächste.
-
-Die KI ist optional. Ohne konfigurierte API-Keys fallen die KI-Funktionen weg, während die übrigen App-Funktionen weiter nutzbar bleiben. Details: [backend/README.md](backend/README.md).
-
-## Bekannte Einschränkungen
-
-- Notizen sind im Backend-Datenmodell vorhanden, im Frontend aber noch nicht sichtbar.
-- Team-Presets haben eine vollständige Verwaltung: Unter dem Team-Builder lassen sie sich speichern, laden und löschen. Mit Konto liegen sie auf dem Server.
-- Die Frontend-Tests decken bisher nur die Kampf-Logik ab; das Backend hat eine eigene Test-Suite (`python manage.py test api`).
-- Das Backend läuft lokal mit SQLite und Entwickler-Settings; env-basierte Settings und Deployment-Härtung sind als M4 (DevSecOps) geplant.
-
-## Roadmap
-
-| Status | Thema |
-| --- | --- |
-| Fertig | Preset-Verwaltung mit Speichern, Laden und Löschen |
-| Geplant | Sichtbare Notizfunktion in Detailansichten |
-| Fertig | Neue README-Screenshots vom umgebauten Design |
-| Teilweise | Automatisierte Frontend-Tests (Kampf-Logik fertig, Team/Storage offen) |
-| Geplant | M4 DevSecOps: env-basierte Settings, Deployment-Konzept, CI |
-
-## Weiterführende Doku
-
-- [FEATURES.md](./FEATURES.md) - ausführliche Feature-Übersicht
-- [.env.example](./.env.example) - Beispielkonfiguration (KI-Keys für das Backend, Port des Frontend-Servers)
+- Notizen sind im Backend-Datenmodell vorhanden, im Frontend aber noch nicht als UI ausgebaut.
+- Die Frontend-Tests decken bisher nur die Kampf-Logik ab; das Backend hat eine eigene Suite (`python manage.py test api`).
+- Das Backend läuft lokal mit SQLite und Entwickler-Settings; die Deployment-Härtung ist Teil von M4.
 
 ## Lizenz
 
-Das Projekt ist zu Lernzwecken entstanden. Pokémon und zugehörige Marken gehören Nintendo, Game Freak und The Pokémon Company. Die Pokémon-Daten werden über die PokéAPI bezogen.
+Zu Lernzwecken entstanden. Pokémon und zugehörige Marken gehören Nintendo, Game Freak und The Pokémon Company. Die Pokémon-Daten stammen aus der PokéAPI.

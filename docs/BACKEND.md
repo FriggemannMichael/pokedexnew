@@ -100,9 +100,8 @@ das Django-Backend.
 Konkret hat sich dadurch geaendert:
 
 - Das Frontend spricht **nicht mehr direkt** mit der PokeAPI. Alle Zugriffe
-  laufen ueber `script/utils/pokeapi-client.js` – die einzige Stelle, die die
-  PokeAPI ueberhaupt noch kennt (als Notfall-Rueckfallebene, falls das Backend
-  nicht laeuft).
+  laufen ueber das Backend; `js/app/api.js` haelt nur noch einen kleinen
+  Fallback-Datensatz bereit, falls das Backend nicht laeuft.
 - Das **Nachladen der Detailseiten** ist ins Backend gewandert: Frueher holte der
   Browser fuer die erste Seite 21 Ressourcen (1 Liste + 20 Details), heute
   genuegt **eine** Anfrage an `/api/pokemon/`.
@@ -112,9 +111,9 @@ Konkret hat sich dadurch geaendert:
   Endpoint je KI-Funktion (`backend/api/ai_views.py`) und bekommt fertigen Text
   bzw. fertiges JSON zurueck. Faellt ein Anbieter aus, nimmt `backend/api/ai.py`
   automatisch den naechsten.
-- Die alte, nirgends eingebundene `script/api.js` ist entfallen – ihre Logik
-  (`createPokemonData`, Typ-Filter) steckt jetzt in `backend/api/transform.py`
-  und `backend/api/views.py`.
+- Die alte Frontend-Transformationslogik (`createPokemonData`, Typ-Filter) ist
+  entfallen – sie steckt jetzt in `backend/api/transform.py` und
+  `backend/api/views.py`.
 
 **Node ist damit fast weg:** `server.js` liefert nur noch die statischen Dateien
 aus (Port 3000). Express-Zusatzpakete (`cors`, `dotenv`, `node-fetch`) sind

@@ -98,10 +98,9 @@ in der Datenbank und würden veralten.
 `Note`) funktionieren genauso: Das Frontend schickt seinen kompletten Stand, das
 Backend ersetzt damit den alten. Ein leerer Notiztext löscht die Notiz.
 
-Keine **Sterne**: Die rechnet die App aus den IVs aus (GO-Appraisal in
-`script/pokemon-go-favorites.js`), sie sind keine Eingabe des Nutzers. Der Key
-`pokemonRatings` im localStorage wird nirgends beschrieben – es gibt also nichts
-zu speichern.
+Keine **Sterne/Bewertungen**: Das alte Frontend rechnete sie aus den IVs
+(GO-Appraisal), sie waren keine Eingabe des Nutzers. Die heutige Oberfläche hat
+das Feature nicht übernommen – es gibt also nichts zu speichern.
 
 **Die Kampfhistorie** (`api/battle_views.py`, Models `BattleRecord` und
 `BattleParticipant`) ist der einzige Bereich, der **wächst** statt ersetzt zu
@@ -113,27 +112,22 @@ wie im Frontend.
 **Gespeicherte Teams** (`api/preset_views.py`, Models `TeamPreset` und
 `TeamPresetMember`) funktionieren wie das Team: nur Nummern in der Datenbank,
 Details aus dem Cache. Die Verwaltung dazu (speichern, laden, löschen) sitzt
-unter dem Team-Builder (`script/team-presets-ui.js`) – **nicht** im alten
-Team-Modal: Das ist unerreichbar, weil es ein `.drop-point`-Element sucht, das
-es im heutigen Layout nicht mehr gibt. Es gehört gelöscht.
+unter dem Team-Builder (`js/app/presets.js`).
 
-Im Frontend hängen daran `script/auth-service.js` (Token), `script/auth-ui.js`
-(Konto-Leiste und Dialog) und die Sync-Skripte `team-sync.js`,
-`pokedex-sync.js`, `battle-sync.js` und `preset-sync.js`: Beim Anmelden wird der Stand vom Server
-geholt, jede Änderung wandert dorthin zurück. Ist auf dem Server noch nichts
-gespeichert (frisch registriert), wandert der Stand aus dem Browser nach oben,
-statt gelöscht zu werden.
+Im Frontend hängen daran `js/app/auth.js` (Token), `js/app/account.js`
+(Konto-Leiste und Dialog) und `js/app/sync.js` (der Abgleich): Beim Anmelden wird
+der Stand vom Server geholt, jede Änderung wandert dorthin zurück. Ist auf dem
+Server noch nichts gespeichert (frisch registriert), wandert der Stand aus dem
+Browser nach oben, statt gelöscht zu werden.
 
-Zwei Fallstricke, über die wir schon gestolpert sind:
+Der wichtige Kniff steckt in `js/app/sync.js`:
 
-- **Die Sync-Skripte hängen sich an `authService.onSession(...)`**, nicht ans
-  Event `pokedex-auth-changed`. Beim Seitenstart feuert das Event, sobald der
-  gespeicherte Token geprüft ist – wer dann noch nicht geladen war, verpasst es
-  und synchronisiert nie. `onSession` läuft in beiden Fällen (und nie doppelt).
-- **Sie schreiben immer zuerst in den localStorage.** `window.pokemonGoFeatures`
-  gibt es beim Anmelden unter Umständen noch nicht; es liest seine Favoriten beim
-  Erzeugen aus dem localStorage. So kommt der Stand vom Server auch dann an, wenn
-  er vor der App da ist.
+- **Beim Anmelden gewinnt der Server** – sonst würde ein leerer Browser das
+  gespeicherte Team überschreiben. Nur wenn auf dem Server noch nichts liegt,
+  pusht `syncNachLogin()` den lokalen Stand nach oben statt ihn zu löschen.
+- **Die Pushes laufen verzögert** (`PUSH_DELAY_MS`), nicht bei jedem Klick, damit
+  schnelle Änderungen gebündelt beim Server ankommen. Ist das Backend gerade
+  nicht erreichbar, bleibt der lokale `localStorage`-Stand gültig.
 
 ## Wie der Cache funktioniert
 
