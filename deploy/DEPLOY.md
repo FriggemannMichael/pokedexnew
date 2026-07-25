@@ -83,7 +83,8 @@ Neuen Secret Key erzeugen:
 ```env
 DJANGO_SECRET_KEY=<der eben erzeugte Key>
 DJANGO_DEBUG=False
-DJANGO_ALLOWED_HOSTS=pokedex.friggemann.eu
+# localhost/127.0.0.1 mit drin, damit lokale Health-Checks (Schritt 7) 200 geben
+DJANGO_ALLOWED_HOSTS=pokedex.friggemann.eu,localhost,127.0.0.1
 DJANGO_CSRF_TRUSTED_ORIGINS=https://pokedex.friggemann.eu
 DATABASE_URL=postgres://pokedex:HIER-EIN-STARKES-PASSWORT@localhost:5432/pokedex
 
@@ -148,6 +149,12 @@ Noch **nicht** neu laden – erst das Zertifikat (Schritt 9), sonst scheitert
 `nginx -t` an der fehlenden `ssl_certificate`-Datei.
 
 ### 9. TLS-Zertifikat (Let's Encrypt)
+
+> **Hinweis:** Auf Server 2 lief der Live-Deploy mit einem **wiederverwendeten**
+> Zertifikat (`/etc/letsencrypt/live/join.friggemann.eu/…`), weil hinter
+> Cloudflare bereits HTTPS terminiert. Dann entfällt dieser Schritt – im vHost
+> einfach den vorhandenen Zertifikatspfad eintragen. Ein **eigenes** Zertifikat
+> holst du so:
 
 ```bash
 certbot --nginx -d pokedex.friggemann.eu
