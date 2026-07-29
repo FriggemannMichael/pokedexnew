@@ -1,6 +1,6 @@
 # Pokédex New – Feature-Übersicht
 
-Stand: 18.07.2026
+Stand: 28.07.2026
 
 ## Kurzfassung
 
@@ -25,10 +25,10 @@ Das Projekt ist ein interaktiver Pokédex mit Team-Management, Liga-Modus, Kampf
 
 ### Liga und Kampf
 
-- Liga-Modus: acht Arenen in fester Reihenfolge plus Champ, mit steigenden Leveln
+- Liga-Modus: acht Arenen in fester Reihenfolge plus Champ. Der Spieler kämpft immer auf Level 50, die Gegner steigen von Level 25 bis 60
 - Orden sammeln; ein Sieg schaltet die nächste Arena frei
-- Arena-Kampf: Spieler wählt Attacken (die vier besten je Pokémon, über den Backend-Cache), der Arenaleiter zieht zufällig
-- Schadensformel mit STAB, Effektivität, Volltreffern, Statusstufen und Nebenwirkungen
+- Arena-Kampf: läuft standardmäßig im Auto-Modus von selbst ab (`kampf.auto`). Per Knopf „Selbst steuern" wählt der Spieler die Attacken selbst – die vier besten je Pokémon, über den Backend-Cache. Der Arenaleiter zieht immer zufällig
+- Schadensformel mit STAB, Effektivität, Volltreffern, Streuung, Statusstufen (-6 bis +6) und Nebenwirkungen
 - Arenaleiter-Dialoge mit optionaler KI-Unterstützung (`/api/ai/gym-dialogue`)
 - Andere Trainer: echte Teams anderer Nutzer als Gegner plus Rangliste (`/api/trainers`)
 - Kampfhistorie: lokal, mit Konto vom Server (`/api/battles`)
@@ -58,20 +58,20 @@ Mit Konto liegen Team, Favoriten, Notizen, Presets, Orden und Kampfhistorie zus�
 
 ## Status-Tabelle
 
-| Feature | Status | Kommentar |
-| --- | --- | --- |
-| Pokédex-Anzeige | Live | Karten und Detail-Sheet aus dem Backend-Cache |
-| Suche und Typ-Filter | Live | Namensverzeichnis plus 18-Typen-Sheet |
-| Favoriten | Live | Lokal, mit Konto auf dem Server |
-| Team (6 Slots) | Live | Direkt aus dem Pokédex befüllt |
-| Team-Presets | Live | Speichern, Laden, Löschen; mit Konto auf dem Server |
-| KI-Teamberatung | Live | Professor Eich, `/api/ai/team-advice` |
-| Liga mit Orden | Live | Acht Arenen plus Champ, steigende Level |
-| Arena-Kampf | Live | Klickbare Moves, Schadensformel, Statusstufen |
-| Andere Trainer | Live | Echte Teams als Gegner, Rangliste |
-| Kampfhistorie | Live | Lokal, mit Konto vom Server |
-| Konto und Sync | Live | Token-Auth, Server gewinnt beim Anmelden |
-| Notizen | Teilweise | Backend-Datenmodell vorhanden, keine Frontend-UI |
+| Feature              | Status    | Kommentar                                               |
+| -------------------- | --------- | ------------------------------------------------------- |
+| Pokédex-Anzeige      | Live      | Karten und Detail-Sheet aus dem Backend-Cache           |
+| Suche und Typ-Filter | Live      | Namensverzeichnis plus 18-Typen-Sheet                   |
+| Favoriten            | Live      | Lokal, mit Konto auf dem Server                         |
+| Team (6 Slots)       | Live      | Direkt aus dem Pokédex befüllt                          |
+| Team-Presets         | Live      | Speichern, Laden, Löschen; mit Konto auf dem Server     |
+| KI-Teamberatung      | Live      | Professor Eich, `/api/ai/team-advice`                   |
+| Liga mit Orden       | Live      | Acht Arenen plus Champ, steigende Level                 |
+| Arena-Kampf          | Live      | Auto-Modus als Standard, Moves auf Wunsch selbst wählen |
+| Andere Trainer       | Live      | Echte Teams als Gegner, Rangliste                       |
+| Kampfhistorie        | Live      | Lokal, mit Konto vom Server                             |
+| Konto und Sync       | Live      | Token-Auth, Server gewinnt beim Anmelden                |
+| Notizen              | Teilweise | Backend-Datenmodell vorhanden, keine Frontend-UI        |
 
 ## Technische Struktur
 
@@ -84,20 +84,20 @@ Mit Konto liegen Team, Favoriten, Notizen, Presets, Orden und Kampfhistorie zus�
 
 ### Modulbereiche (`js/app/`)
 
-| Bereich | Dateien | Aufgabe |
-| --- | --- | --- |
-| Grunddaten | `config.js`, `storage.js`, `icons.js` | Zustand, lokale Ablage, Strich-Icons |
-| Daten | `api.js` | Listen, Namensverzeichnis und Details über das Backend |
-| Pokédex | `grid.js`, `type-filter.js`, `sheet.js` | Raster, Filter, Detailkarte |
-| Team | `team.js`, `eich.js`, `presets.js` | Slots, KI-Rat, gespeicherte Teams |
-| Kampf | `battle-data.js`, `battle-moves.js`, `battle.js`, `battle-ui.js` | Logik, Moves, Ablauf, Oberfläche |
-| Liga | `liga.js`, `trainers.js`, `history.js` | Orden, andere Trainer, Historie |
-| Konto | `auth.js`, `account.js`, `sync.js` | Token-Auth, Konto-Bereich, Server-Abgleich |
-| Hülle | `shell.js`, `intro.js` | Tabs und Intro |
+| Bereich    | Dateien                                                          | Aufgabe                                                |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| Grunddaten | `config.js`, `storage.js`, `icons.js`                            | Zustand, lokale Ablage, Strich-Icons                   |
+| Daten      | `api.js`                                                         | Listen, Namensverzeichnis und Details über das Backend |
+| Pokédex    | `grid.js`, `type-filter.js`, `sheet.js`                          | Raster, Filter, Detailkarte                            |
+| Team       | `team.js`, `eich.js`, `presets.js`                               | Slots, KI-Rat, gespeicherte Teams                      |
+| Kampf      | `battle-data.js`, `battle-moves.js`, `battle.js`, `battle-ui.js` | Logik, Moves, Ablauf, Oberfläche                       |
+| Liga       | `liga.js`, `trainers.js`, `history.js`                           | Orden, andere Trainer, Historie                        |
+| Konto      | `auth.js`, `account.js`, `sync.js`                               | Token-Auth, Konto-Bereich, Server-Abgleich             |
+| Hülle      | `shell.js`, `intro.js`                                           | Tabs und Intro                                         |
 
 ## Installation und Betrieb
 
-Siehe [README.md](./README.md#installation) – Frontend (`npm start`) und Backend (`python manage.py runserver`) laufen getrennt.
+Siehe [README.md](./README.md#setup) – Frontend (`npm start`) und Backend (`python manage.py runserver`) laufen getrennt. Der Live-Betrieb (gunicorn hinter nginx, Postgres, WhiteNoise) steht in [deploy/DEPLOY.md](./deploy/DEPLOY.md); die laufende Instanz liegt unter <https://pokedex.friggemann.eu>.
 
 ## Bekannte Einschränkungen
 

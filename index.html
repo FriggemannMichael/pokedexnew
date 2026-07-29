@@ -64,7 +64,7 @@
         </div>
 
         <img class="intro__ball" src="./assets/img/9.png" alt="" />
-        <div class="intro__mark">POKÉDX</div>
+        <div class="intro__mark">POKÉDEX</div>
         <p class="intro__sub">
           Dein Pokédex – Team bauen, Arenen erobern, Trainer herausfordern.
         </p>
@@ -77,6 +77,7 @@
             <input
               id="introName"
               placeholder="Name"
+              aria-label="Benutzername"
               autocomplete="username"
               required
             />
@@ -84,6 +85,7 @@
               id="introPasswort"
               type="password"
               placeholder="Passwort"
+              aria-label="Passwort"
               autocomplete="current-password"
               required
             />
@@ -164,7 +166,7 @@
       <header class="topbar">
         <div class="brand">
           <img src="./assets/img/9.png" alt="" />
-          <span class="brand__mark">POKÉDX</span>
+          <span class="brand__mark">POKÉDEX</span>
         </div>
 
         <button class="avatar" id="accountBtn">
@@ -313,6 +315,7 @@
               <input
                 id="kontoName"
                 placeholder="Name"
+                aria-label="Benutzername"
                 autocomplete="username"
                 required
               />
@@ -320,6 +323,7 @@
                 id="kontoPasswort"
                 type="password"
                 placeholder="Passwort"
+                aria-label="Passwort"
                 autocomplete="current-password"
                 required
               />
@@ -364,10 +368,13 @@
               >
             </p>
             <p>
-              Schriften:
-              <a href="https://fonts.google.com/" target="_blank" rel="noopener"
-                >Google Fonts</a
-              >
+              Schriften: Outfit, Poppins &amp; Inter – lokal eingebunden
+              (<a
+                href="https://openfontlicense.org/"
+                target="_blank"
+                rel="noopener"
+                >SIL Open Font License</a
+              >)
             </p>
           </div>
           <div class="footer__block footer__block--rechts">
@@ -641,6 +648,7 @@
     <script src="./js/app/team.js"></script>
     <script src="./js/app/eich.js"></script>
     <script src="./js/app/sheet.js"></script>
+    <script src="./js/app/gym-leaders.js"></script>
     <script src="./js/app/battle-data.js"></script>
     <script src="./js/app/battle-moves.js"></script>
     <script src="./js/app/battle.js"></script>

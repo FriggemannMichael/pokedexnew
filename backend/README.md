@@ -1,4 +1,4 @@
-# Pokedex Backend (Django)
+# Pokédex Backend (Django)
 
 Django-Backend für den Pokédex. Architektur & Plan: siehe
 [../docs/BACKEND.md](../docs/BACKEND.md).
@@ -20,6 +20,11 @@ python manage.py runserver
 
 Das Backend läuft dann auf <http://127.0.0.1:8000>. Das Frontend startest du
 getrennt davon mit `npm start` (Port 3000).
+
+Ohne gesetzte Umgebungsvariablen läuft das Backend lokal mit DEBUG-Fallback und
+SQLite – kein weiteres Setup nötig. Was in Produktion dazukommt (Postgres,
+Secret Key, erlaubte Hosts), steht in [../.env.example](../.env.example) und
+[../deploy/DEPLOY.md](../deploy/DEPLOY.md).
 
 ## Endpoints
 
@@ -45,6 +50,8 @@ getrennt davon mit `npm start` (Port 3000).
 | `/api/notes` (GET/PUT)           | Persönliche Notizen lesen/speichern                |
 | `/api/battles` (GET/POST/PUT/DELETE) | Kampfhistorie (anhängen, lesen, leeren)       |
 | `/api/presets` (GET/PUT)         | Gespeicherte Teams lesen/speichern                 |
+| `/api/badges` (GET/PUT)          | Arena-Orden der Liga lesen/speichern               |
+| `/api/trainers`                  | Teams anderer Nutzer als Gegner + Zahlen für die Rangliste |
 | `/api/docs/`                     | Swagger-UI (API testen)                            |
 | `/api/schema/`                   | OpenAPI-Schema (YAML)                              |
 | `/admin/`                        | Django-Admin (zeigt auch den Cache-Inhalt)         |
@@ -201,4 +208,9 @@ Internet und ohne API-Keys.
 - **M3 – Login & Speichern:** fertig. Token-Login (`/api/auth`), Team,
   Favoriten, Notizen, Presets, Orden und Kampfhistorie liegen pro Konto in
   der Datenbank und werden vom Frontend synchronisiert (`js/app/sync.js`).
-- **M4 – DevSecOps:** offen (env-basierte Settings, Deployment, CI).
+- **M4 – Deployment:** fertig. Settings lesen ihre Werte aus der Umgebung
+  (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`,
+  `DJANGO_CSRF_TRUSTED_ORIGINS`), Postgres kommt über `DATABASE_URL`, die
+  Statik liefert WhiteNoise aus. Läuft live unter
+  <https://pokedex.friggemann.eu> mit gunicorn hinter nginx – Schritt für
+  Schritt in [../deploy/DEPLOY.md](../deploy/DEPLOY.md).

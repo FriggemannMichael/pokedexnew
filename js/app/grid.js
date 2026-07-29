@@ -47,7 +47,7 @@ function cardHTML(p, fav, inTeam) {
     <span class="card__name">${anzeigename(p)}</span>
     <span class="card__types">${p.types.map((t) => `<span class="t">${TYPE_DE[t] || t}</span>`).join("")}</span>
     <button class="card__fav${fav ? " ist-favorit" : ""}" data-fav="${p.id}" aria-label="Favorit">${fav ? ICON.herzVoll : ICON.herz}</button>
-    <button class="card__add" data-id="${p.id}" aria-label="${p.name} ins Team">${inTeam ? "✓" : "+"}</button>`;
+    <button class="card__add" data-id="${p.id}" aria-label="${anzeigename(p)} ins Team">${inTeam ? "✓" : "+"}</button>`;
 }
 
 function wireCard(card, p) {

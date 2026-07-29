@@ -44,12 +44,20 @@ function moveKandidaten(details) {
   return gewaehlt;
 }
 
+/* Den deutschen Namen liefert die PokéAPI in derselben Antwort mit – es
+   kostet also keine Zusatzanfrage, "Luftschnitt" statt "air slash" zu zeigen.
+   Fehlt er, bleibt der englische Name mit Bindestrichen als Rückfall. */
+function moveAnzeige(d) {
+  const de = (d.names || []).find((n) => n.language?.name === "de");
+  return de?.name || d.name.replace(/-/g, " ");
+}
+
 async function moveDetails(url) {
   try {
     const d = await pokeapiHolen(url);
     return {
       name: d.name,
-      anzeige: d.name.replace(/-/g, " "),
+      anzeige: moveAnzeige(d),
       power: d.power ?? 0,
       accuracy: d.accuracy || 100,
       type: d.type.name,
@@ -172,4 +180,9 @@ async function movesLaden(details) {
   } catch {
     return standardMoves((details?.types || []).map((t) => t.type.name));
   }
+}
+
+/* Export für die Unit-Tests (node --test); im Browser ohne Wirkung. */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { moveAnzeige, moveWert, besteMoves, standardMoves };
 }

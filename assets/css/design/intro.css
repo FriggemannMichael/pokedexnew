@@ -205,7 +205,7 @@
   animation: introAuf 0.7s ease 1.7s both;
 }
 .intro__mark::after {
-  content: "POKÉDX";
+  content: "POKÉDEX";
   position: absolute;
   inset: 0;
   color: transparent;

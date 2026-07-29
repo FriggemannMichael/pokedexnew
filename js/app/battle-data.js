@@ -1,97 +1,5 @@
-/* Kampf-Grundlagen: Arenaleiter, Typen-Tabelle, Schadensformel, Effekte.
-   Reine Logik ohne DOM. */
-
-/* Die Kanto-Liga: acht Arenen in fester Reihenfolge, dann der Champ.
-   Jedes Team ist typecht (gegen die PokéAPI geprüft), hat sechs Pokémon
-   und endet mit dem Ass. Das Level steigt von Arena zu Arena – der
-   Spieler kämpft immer auf Level 50, die Liga wächst ihm entgegen. */
-const GYM_LEADERS = {
-  rocko: {
-    name: "Rocko",
-    titel: "Arenaleiter",
-    type: "rock",
-    level: 25,
-    style: "hart und unnachgiebig",
-    // Kleinstein, Georok, Onix, Rihorn, Geowaz, Aerodactyl
-    pokemon: [74, 75, 95, 111, 76, 142],
-  },
-  misty: {
-    name: "Misty",
-    titel: "Arenaleiterin",
-    type: "water",
-    level: 30,
-    style: "temperamentvoll und direkt",
-    // Goldini, Enton, Seeper, Sterndu, Starmie, Garados
-    pokemon: [118, 54, 116, 120, 121, 130],
-  },
-  majorbob: {
-    name: "Major Bob",
-    titel: "Arenaleiter",
-    type: "electric",
-    level: 34,
-    style: "laut und aggressiv",
-    // Voltobal, Magnetilo, Pikachu, Magneton, Lektrobal, Raichu
-    pokemon: [100, 81, 25, 82, 101, 26],
-  },
-  erika: {
-    name: "Erika",
-    titel: "Arenaleiterin",
-    type: "grass",
-    level: 38,
-    style: "ruhig und präzise",
-    // Myrapla, Knofensa, Owei, Tangela, Sarzenia, Giflor
-    pokemon: [43, 69, 102, 114, 71, 45],
-  },
-  koga: {
-    name: "Koga",
-    titel: "Arenaleiter",
-    type: "poison",
-    level: 42,
-    style: "listig und distanziert",
-    // Zubat, Smogon, Sleima, Golbat, Smogmog, Sleimok
-    pokemon: [41, 109, 88, 42, 110, 89],
-  },
-  sabrina: {
-    name: "Sabrina",
-    titel: "Arenaleiterin",
-    type: "psychic",
-    level: 46,
-    style: "kalt und kontrolliert",
-    // Traumato, Abra, Pantimos, Hypno, Kadabra, Simsala
-    pokemon: [96, 63, 122, 97, 64, 65],
-  },
-  pyro: {
-    name: "Pyro",
-    titel: "Arenaleiter",
-    type: "fire",
-    level: 50,
-    style: "dramatisch und stolz",
-    // Fukano, Vulpix, Ponita, Gallopa, Vulnona, Arkani
-    pokemon: [58, 37, 77, 78, 38, 59],
-  },
-  giovanni: {
-    name: "Giovanni",
-    titel: "Arenaleiter",
-    type: "ground",
-    level: 55,
-    style: "dominant und einschüchternd",
-    // Sandan, Tragosso, Digda, Knogga, Digdri, Rizeros
-    pokemon: [27, 104, 50, 105, 51, 112],
-  },
-  champ: {
-    name: "Blau",
-    titel: "Champ",
-    type: "dragon",
-    level: 60,
-    finale: true,
-    style: "arrogant und brillant",
-    // Tauboss, Simsala, Rizeros, Arkani, Kokowei, Turtok
-    pokemon: [18, 65, 112, 59, 103, 9],
-  },
-};
-
-/* Die Liga-Reihenfolge: eine Arena schaltet die nächste frei. */
-const GYM_ORDER = Object.keys(GYM_LEADERS);
+/* Kampf-Grundlagen: Typen-Tabelle, Schadensformel, Effekte, Zug-Regeln.
+   Reine Logik ohne DOM. Die Liga-Daten stehen in gym-leaders.js. */
 
 /* Die lokale Typen-Tabelle: reicht für den Kampf völlig und spart die
    18 Zusatz-Anfragen an /type/, die die alte Version vorab machte. */
@@ -227,6 +135,28 @@ function kampfStats(details) {
   return stats;
 }
 
+/* ---- Basiswerte auf Level bringen ----
+
+   Früher waren KP und Werte die nackten Basiswerte aus der PokéAPI, der
+   Schaden aber die Level-50-Formel. Onix ging mit 35 KP ins Rennen und fiel
+   nach ø 1,7 Treffern – wer zuerst schlug, gewann. Jetzt wachsen KP und
+   Werte wie in den Spielen mit dem Level mit; ein Duell dauert wieder
+   mehrere Runden und Typvorteil schlägt Initiative. */
+
+const levelWert = (basis, level) => Math.floor((2 * basis * level) / 100) + 5;
+
+const levelKP = (basis, level) =>
+  Math.floor((2 * basis * level) / 100) + level + 10;
+
+/** Basiswerte → Kampfwerte auf diesem Level (KP haben ihre eigene Formel). */
+function kampfWerteAufLevel(basis, level) {
+  const werte = {};
+  Object.entries(basis).forEach(([name, wert]) => {
+    werte[name] = name === "hp" ? levelKP(wert, level) : levelWert(wert, level);
+  });
+  return werte;
+}
+
 /** Frischer Kampfzustand: volle KP, keine Statusstufen. */
 function kampfbereit(p) {
   return {
@@ -282,6 +212,60 @@ function schadenBerechnen(attacker, defender, move) {
     effectiveness: eff,
     isCritical,
   };
+}
+
+/* ---- Wer zieht, und womit ---- */
+
+/** Was eine Attacke gegen dieses Ziel voraussichtlich bringt. */
+function moveWirkung(move, zielTypen) {
+  return (
+    (move.power || 0) *
+    effektivitaet(move.type, zielTypen) *
+    ((move.accuracy || 100) / 100)
+  );
+}
+
+/** Index der wirksamsten Attacke – so wählt der Auto-Kampf für den Spieler. */
+function besterMoveIndex(moves, zielTypen) {
+  let bester = 0;
+  let bestwert = -1;
+  (moves || []).forEach((move, i) => {
+    const wert = moveWirkung(move, zielTypen);
+    if (wert > bestwert) {
+      bestwert = wert;
+      bester = i;
+    }
+  });
+  return bester;
+}
+
+/** Alle Attacken, die überhaupt etwas ausrichten – notfalls eben alle. */
+function wirksameIndizes(moves, zielTypen) {
+  const brauchbar = moves
+    .map((_, i) => i)
+    .filter((i) => effektivitaet(moves[i].type, zielTypen) > 0);
+  return brauchbar.length ? brauchbar : moves.map((_, i) => i);
+}
+
+/* Der Gegner spielt bewusst nicht perfekt: `klugheit` ist die Chance, dass
+   er die beste Attacke nimmt. Sonst würfelt er – aber nie eine Attacke, die
+   gar nicht wirkt. Vorher war er reiner Zufall und lief in Immunitäten. */
+function gegnerMoveIndex(moves, zielTypen, klugheit = 0.7) {
+  if (Math.random() < klugheit) return besterMoveIndex(moves, zielTypen);
+  const pool = wirksameIndizes(moves, zielTypen);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* Priorität schlägt Initiative. Bei echtem Gleichstand entscheidet der
+   Zufall – vorher zog immer der Spieler zuerst, was ihm im Spiegelkampf
+   allein schon 95 % der Siege einbrachte. */
+function zuerstAmZug(spieler, moveSpieler, gegner, moveGegner) {
+  const prio = (moveSpieler.priority || 0) - (moveGegner.priority || 0);
+  if (prio) return prio > 0;
+  const initiativeS = kampfwert(spieler, "speed");
+  const initiativeG = kampfwert(gegner, "speed");
+  if (initiativeS !== initiativeG) return initiativeS > initiativeG;
+  return Math.random() < 0.5;
 }
 
 /* ---- Nebenwirkungen einer Attacke ---- */
@@ -360,13 +344,19 @@ function statAenderungenAnwenden(attacker, defender, move, log) {
 /* Export für die Unit-Tests (node --test); im Browser ohne Wirkung. */
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    GYM_LEADERS,
-    GYM_ORDER,
     TYPE_CHART,
     effektivitaet,
     kampfStats,
+    kampfWerteAufLevel,
     kampfbereit,
     kampfwert,
     schadenBerechnen,
+    moveWirkung,
+    besterMoveIndex,
+    gegnerMoveIndex,
+    zuerstAmZug,
+    drainAnwenden,
+    flinchAnwenden,
+    statAenderungenAnwenden,
   };
 }

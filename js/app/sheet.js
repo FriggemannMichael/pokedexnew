@@ -4,7 +4,7 @@ function sheetKopf(p) {
   const card = $("sheetCard");
   card.style.setProperty("--type", TYPE_HEX[p.types[0]] || "#a8a878");
   $("sheetImg").src = p.image || art(p.id);
-  $("sheetImg").alt = p.name;
+  $("sheetImg").alt = anzeigename(p);
   $("sheetNo").textContent = `#${String(p.id).padStart(3, "0")}`;
   $("sheetName").textContent = anzeigename(p);
   $("sheetTypes").innerHTML = p.types

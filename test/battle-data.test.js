@@ -2,11 +2,10 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  GYM_LEADERS,
-  GYM_ORDER,
   TYPE_CHART,
   effektivitaet,
   kampfStats,
+  kampfWerteAufLevel,
   kampfbereit,
   kampfwert,
   schadenBerechnen,
@@ -126,11 +125,41 @@ test("schadenBerechnen: normaler Treffer macht mindestens 1 Schaden", () => {
   assert.equal(typeof res.isCritical, "boolean");
 });
 
-test("Liga: neun Stationen, jede mit sechs Pokemon, der Champ zuletzt", () => {
-  assert.equal(GYM_ORDER.length, 9);
-  assert.equal(GYM_ORDER[GYM_ORDER.length - 1], "champ");
-  assert.ok(GYM_LEADERS.champ.finale);
-  GYM_ORDER.forEach((key) => {
-    assert.equal(GYM_LEADERS[key].pokemon.length, 6);
+/* ---- Werte auf Level bringen ---- */
+
+test("kampfWerteAufLevel: KP haben ihre eigene Formel, Werte die andere", () => {
+  const werte = kampfWerteAufLevel({ hp: 45, attack: 49 }, 50);
+  assert.equal(werte.hp, 105); // 2*45*50/100 + 50 + 10
+  assert.equal(werte.attack, 54); // 2*49*50/100 + 5
+});
+
+test("kampfWerteAufLevel: hoeheres Level bedeutet hoehere Werte", () => {
+  const klein = kampfWerteAufLevel({ hp: 60, attack: 80 }, 40);
+  const gross = kampfWerteAufLevel({ hp: 60, attack: 80 }, 60);
+  assert.ok(gross.hp > klein.hp);
+  assert.ok(gross.attack > klein.attack);
+});
+
+/* Der Grund fuer die ganze Umstellung: mit den nackten Basiswerten fiel fast
+   jedes Pokemon nach einem Treffer. Auf Level 50 muss es mehrere aushalten. */
+test("Level-KP halten mehrere Treffer aus", () => {
+  const angreifer = kampfbereit({
+    name: "A",
+    types: ["normal"],
+    level: 50,
+    stats: kampfWerteAufLevel({ attack: 100 }, 50),
   });
+  const ziel = kampfbereit({
+    name: "B",
+    types: ["normal"],
+    level: 50,
+    stats: kampfWerteAufLevel({ hp: 80, defense: 80 }, 50),
+  });
+  const kp = kampfWerteAufLevel({ hp: 80 }, 50).hp;
+  const treffer = schadenBerechnen(angreifer, ziel, {
+    damageClass: "physical",
+    type: "normal",
+    power: 80,
+  });
+  assert.ok(treffer.damage * 2 < kp, `Treffer ${treffer.damage} vs ${kp} KP`);
 });

@@ -130,6 +130,21 @@ function detailText(species) {
   return (text?.flavor_text || "").replace(/[\n\f]/g, " ");
 }
 
+/* Die Attackenliste zeigt "Rankenhieb", nicht "vine whip". Den deutschen
+   Namen kennt nur die Move-Ressource selbst (names[de]) – acht Zusatz-
+   anfragen pro Detailkarte, die alle durch den Backend-Cache laufen und
+   danach im detailCache liegen. Fällt eine aus, bleibt der englische Name. */
+async function moveName(eintrag) {
+  try {
+    return moveAnzeige(await pokeapiHolen(eintrag.move.url));
+  } catch {
+    return eintrag.move.name.replace(/-/g, " ");
+  }
+}
+
+const moveNamen = (full) =>
+  Promise.all((full.moves || []).slice(0, 8).map(moveName));
+
 async function detailData(full, species) {
   return {
     desc: detailText(species),
@@ -140,9 +155,7 @@ async function detailData(full, species) {
       name: STAT_DE[s.stat.name] || s.stat.name,
       value: s.base_stat,
     })),
-    moves: (full.moves || [])
-      .slice(0, 8)
-      .map((m) => m.move.name.replace(/-/g, " ")),
+    moves: await moveNamen(full),
     evolution: await fetchEvolution(species),
   };
 }

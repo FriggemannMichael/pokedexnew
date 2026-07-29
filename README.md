@@ -1,108 +1,159 @@
 # Pokédex New
 
-![Pokémon](https://img.shields.io/badge/Pok%C3%A9mon-Pok%C3%A9dex-ffcb05?style=for-the-badge&logo=pokemon&logoColor=2a75bb)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=fff)
-![Django](https://img.shields.io/badge/Django-REST%20Framework-092e20?style=for-the-badge&logo=django&logoColor=fff)
+Pokédex New ist ein Pokédex mit **Team-Builder**, **Liga-Modus** und einem
+**Kampfsystem**, das mit der Schadensformel der Spiele rechnet. Nutzer stellen
+ein Team aus sechs Pokémon zusammen, treten gegen acht Arenen und den Champ an
+und sammeln dabei Orden. Als Gegner können auch die Teams anderer Trainer
+antreten.
 
-**Full-Stack-Pokédex mit Team-Builder, Liga-Modus, echtem Kampfsystem und serverseitiger KI.** Vanilla-JS-Frontend, Django-REST-Backend.
+Das Projekt besteht aus einem Vanilla-JS-Frontend und einem Django-REST-Backend.
+Das Backend cached die [PokéAPI](https://pokeapi.co/), spricht die KI-Provider
+an und speichert mit Konto Team, Favoriten, Presets, Orden und Kampfhistorie in
+der Datenbank. Ohne Konto liegen dieselben Daten im `localStorage` des Browsers.
 
-![Pokédex Desktop](./assets/screenshots/dex-desktop.png)
+## Setup
 
----
+Frontend und Backend laufen getrennt, also in zwei Terminals.
 
-Der Browser bekommt seine Pokémon-Daten nicht direkt von der [PokéAPI](https://pokeapi.co/), sondern über ein Django-Backend, das die Antworten cached, die KI-Anfragen bündelt und mit Konto Team, Favoriten, Presets, Orden und Kampfhistorie in einer echten Datenbank hält. Ohne Konto läuft alles genauso, nur bleiben die Daten lokal im `localStorage`.
+Frontend-Abhängigkeiten installieren und den Express-Server starten:
 
-Zwei Details, auf die ich stolz bin: das Kampfsystem rechnet mit einer **echten Schadensformel** (STAB, Typ-Effektivität, Volltreffer, Statusstufen), und die **KI-Keys tauchen nie im Frontend auf** – jeder Provider wird ausschließlich vom Backend angesprochen.
+```bash
+npm install
+npm start
+```
 
-## Was das Projekt kann
+Das Frontend läuft dann auf `http://localhost:3000`.
 
-- **Pokédex** – Suche über den ganzen Dex, Typ-Filter mit allen 18 Typen, Detailkarte mit Stats, Entwicklung und Attacken
-- **Team-Builder** – sechs Slots direkt aus dem Dex, Professor-Eich-Rat (optional per KI), Team-Presets speichern/laden/löschen
-- **Liga** – acht Arenen in fester Reihenfolge plus Champ, Orden sammeln, steigende Level
-- **Kampfsystem** – Arena-Kämpfe mit echter Schadensformel; Auto-Modus als Standard oder Attacken selbst wählen
-- **Trainer-Duelle** – echte Teams anderer Nutzer als Gegner, plus Rangliste
-- **Konto & Sync** – Token-Login; Team, Favoriten, Presets, Orden und Kämpfe geräteübergreifend in der Datenbank
+Für das Backend eine virtuelle Umgebung anlegen und aktivieren:
 
-Die vollständige Feature-Liste steht in [FEATURES.md](./FEATURES.md).
+```bash
+cd backend
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Abhängigkeiten installieren:
+
+```bash
+pip install -r requirements.txt
+```
+
+Migrationen anwenden:
+
+```bash
+.venv\Scripts\python.exe manage.py migrate
+```
+
+Einen Admin-Benutzer anlegen (optional, für den Django-Admin):
+
+```bash
+.venv\Scripts\python.exe manage.py createsuperuser
+```
+
+Den Entwicklungsserver starten:
+
+```bash
+.venv\Scripts\python.exe manage.py runserver
+```
+
+Das lokale Backend erreichst du unter `http://127.0.0.1:8000/`, die Swagger-UI
+unter `http://127.0.0.1:8000/api/docs/` und den Django-Admin unter
+`http://127.0.0.1:8000/admin/`.
+
+Läuft das Backend nicht, fällt das Frontend auf einen kleinen
+PokéAPI-Fallback zurück; die KI-Funktionen sind dann deaktiviert.
+
+## Live-Demo
+
+Eine laufende Instanz liegt unter **<https://pokedex.friggemann.eu>**. Dort
+liefert nginx das Frontend aus, `/api/`, `/admin/` und `/static/` gehen an
+gunicorn auf `127.0.0.1:8200`. Frontend und Backend teilen also einen Origin,
+CORS ist im Betrieb nicht nötig.
 
 ## Screenshots
 
-| Detailkarte | Team |
-| --- | --- |
-| ![Detailkarte](./assets/screenshots/detail-sheet.png) | ![Team](./assets/screenshots/team.png) |
+| Pokédex                                          | Team                                   |
+| ------------------------------------------------ | -------------------------------------- |
+| ![Pokédex](./assets/screenshots/dex-desktop.png) | ![Team](./assets/screenshots/team.png) |
 
-| Liga | Mobile |
-| --- | --- |
-| ![Liga](./assets/screenshots/liga.png) | ![Mobile](./assets/screenshots/mobile.png) |
+| Liga                                   | Detailkarte                                           |
+| -------------------------------------- | ----------------------------------------------------- |
+| ![Liga](./assets/screenshots/liga.png) | ![Detailkarte](./assets/screenshots/detail-sheet.png) |
 
-Die Screenshots entstehen mit Playwright aus der laufenden App (`npm run screenshots`, Backend muss laufen).
+Auf dem Handy:
 
-## Architektur
+![Mobil](./assets/screenshots/mobile.png)
 
-Frontend und Backend laufen getrennt. Der Express-Server liefert nur die statischen Dateien aus; alle Daten holt der Browser per REST vom Django-Backend, das als **Cache**, **KI-Proxy** und **Konto-Speicher** dient.
+Die Bilder entstehen mit Playwright aus der laufenden App
+(`npm run screenshots`, Backend muss laufen).
 
-```mermaid
-flowchart LR
-  B[Browser<br/>Vanilla-JS-Frontend] -->|statische Dateien| E[Express · :3000]
-  B -->|REST / JSON| D[Django + DRF · :8000]
-  D -->|Cache 7 Tage| P[(PokéAPI)]
-  D -->|Prompt + Key| AI[KI-Provider<br/>Groq · Mistral · Gemini · OpenRouter]
-  D --> DB[(SQLite<br/>Konten · Team · Kämpfe)]
-```
+## Features
 
-Der Endpoint `/api/pokemon/` nimmt dem Browser Arbeit ab: Er holt Liste **und** alle 20 Detailseiten parallel und liefert sie fertig aufbereitet – eine Anfrage statt 21.
+- **Pokédex** — Suche über den ganzen Dex (fehlende Treffer werden nachgeladen),
+  Typ-Filter mit allen 18 Typen, Detailkarte mit Stats, Entwicklung und
+  Attacken.
+- **Team-Builder** — sechs Slots direkt aus dem Dex, Professor-Eich-Rat
+  (optional per KI), Team-Presets speichern, laden und löschen.
+- **Liga** — acht Arenen in fester Reihenfolge plus Champ, Orden pro Sieg. Der
+  Spieler kämpft immer auf Level 50, die Liga wächst ihm von Level 25 bis 60
+  entgegen.
+- **Kampfsystem** — die klassische Schadensformel mit STAB, Typ-Effektivität,
+  Volltreffern, Streuung und Statusstufen von -6 bis +6. Auto-Modus als
+  Standard, Attacken auf Wunsch selbst wählen.
+- **Trainer-Duelle** — die echten Teams anderer Nutzer als Gegner, dazu eine
+  Rangliste.
+- **Konto und Sync** — Token-Login; Team, Favoriten, Presets, Orden und Kämpfe
+  liegen geräteübergreifend in der Datenbank.
+- **KI-Funktionen** — Team-Analyse, Arena-Strategie, Arenaleiter-Sprüche und
+  Kampfkommentare. Die Provider werden ausschließlich vom Backend angesprochen,
+  API-Keys tauchen nie im Frontend auf.
 
-## API-Überblick
-
-Ein Auszug der Kern-Endpoints – die vollständige Tabelle steht in [backend/README.md](./backend/README.md):
-
-```text
-GET  /api/pokemon/?offset=0&limit=20     # eine Seite fertiger Pokémon (aus dem Cache)
-GET  /api/pokemon/by-type/{typ}/         # gefiltert auf einen Typ
-GET  /api/pokemon/names/                 # deutsche Namen für die Suche
-POST /api/auth/login                     # Token-Login
-POST /api/ai/team-advice                 # Professor Eichs Rat (KI im Backend)
-GET  /api/team                           # Team des angemeldeten Nutzers
-```
+Der vollständige Feature-Katalog steht in [FEATURES.md](./FEATURES.md), die
+komplette Endpoint-Tabelle in [backend/README.md](./backend/README.md).
 
 ## Tech-Stack
 
-| Technologie | Verwendung |
-| --- | --- |
-| HTML5 / CSS3 | Struktur, responsives Layout, Karten-, Modal- und Battle-UI |
-| JavaScript ES6+ | Frontend-Logik (`js/app/*`, klassische Skripte mit gemeinsamem Scope) |
-| Node.js / Express | Statische Auslieferung des Frontends |
-| Django + DRF | Backend: PokéAPI-Cache, Token-Auth, Konto-Daten, KI-Proxy |
-| SQLite | Lokale Datenbank für Konten und Nutzerdaten |
-| PokéAPI | Pokémon-Daten, Typen, Stats und Sprites (über den Backend-Cache) |
-| Groq / Mistral / Gemini / OpenRouter | Optionale KI-Provider für Analyse und Strategie |
+- HTML5 und CSS3 für Layout, Karten, Modals und die Kampf-Oberfläche
+- JavaScript ES6+ ohne Framework und ohne Build-Schritt
+- Node.js mit Express 5 für die statische Auslieferung im lokalen Betrieb
+- Django 6 und Django REST Framework mit Token-Authentifizierung
+- SQLite lokal, Postgres im Betrieb (über `DATABASE_URL`)
+- gunicorn und WhiteNoise für den Serverbetrieb
+- drf-spectacular für Swagger-UI und OpenAPI-Schema
+- ESLint und Prettier fürs Frontend, `node --test` und Djangos Test-Runner für
+  die Tests
+- Playwright für die Screenshots, Lighthouse für Messungen
 
-## Schnellstart
+## Konto und Authentifizierung
 
-Frontend und Backend laufen in zwei Terminals.
+Ein Konto ist optional. Ohne Anmeldung funktioniert die App vollständig, die
+Daten bleiben aber im `localStorage` des jeweiligen Browsers. Mit Konto wandern
+Team, Favoriten, Presets, Orden und Kampfhistorie in die Datenbank und stehen
+auf jedem Gerät bereit.
 
-```bash
-# Frontend (Terminal 1)
-npm install
-npm start                     # http://localhost:3000
+Registrierung und Login geben einen Token zurück, den authentifizierte
+Anfragen im Header mitschicken:
+
+```text
+Authorization: Token <dein-token>
 ```
-
-```powershell
-# Backend (Terminal 2, einmalig einrichten)
-cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver    # http://127.0.0.1:8000
-```
-
-Läuft das Backend nicht, fällt das Frontend auf einen kleinen PokéAPI-Fallback zurück; die KI-Funktionen sind dann still deaktiviert.
 
 ## Konfiguration
 
-Die KI-Konfiguration gehört komplett dem Backend. `backend/config/settings.py` liest die `.env` aus dem Projektwurzelverzeichnis; nur dort werden die Keys benutzt. Der Express-Server liest daraus ausschließlich `PORT`.
+Die `.env` liegt im Projektwurzelverzeichnis und wird vom Django-Backend
+gelesen ([backend/config/settings.py](./backend/config/settings.py)). Der
+Express-Server nimmt daraus nur `PORT`. Die KI-Keys verlassen den Server nie.
 
 ```env
 GROQ_API_KEY=your-groq-api-key
@@ -113,36 +164,99 @@ AI_PROVIDER=          # wer zuerst gefragt wird; leer = groq
 PORT=3000
 ```
 
-Mindestens ein Key ist nur nötig, wenn KI-Funktionen genutzt werden sollen. Pokédex, Team und Kampf laufen ohne KI-Key. Vollständiges Beispiel: [.env.example](./.env.example).
+Antwortet der gewählte Provider nicht, nimmt das Backend den nächsten Anbieter
+mit Key. Ein Key ist nur für die KI-Funktionen nötig — Pokédex, Team, Liga und
+Kampf laufen ohne. Für den Serverbetrieb kommen `DJANGO_SECRET_KEY`,
+`DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` und
+`DATABASE_URL` hinzu. Ohne sie greifen lokal DEBUG-Fallback und SQLite. Das
+vollständige Beispiel steht in [.env.example](./.env.example).
 
 ## Projektstruktur
 
-| Bereich | Zweck |
-| --- | --- |
-| `index.html` | Grundlayout und feste Ladereihenfolge der Frontend-Skripte |
-| `js/app/*` | Frontend-Logik: klassische Skripte mit gemeinsamem globalem Scope |
-| `server.js` | Express-Server für die statische Auslieferung |
-| `assets/css/design/*` | Styles des abgenommenen Designs (Shell, Dex, Team, Sheet, Kampf, Intro, Footer) |
-| `backend/` | Django-Backend: PokéAPI-Cache, Auth, Konto-Daten, KI-Endpoints |
-| `test/*` | Frontend-Unit-Tests (`node --test`) |
-| `tools/capture-screenshots.js` | Playwright-Skript für die README-Screenshots |
+- `index.html` — Grundlayout und die feste Ladereihenfolge der Frontend-Skripte
+- `js/app/` — Frontend-Logik als klassische Skripte mit gemeinsamem Scope
+  (`grid.js`, `sheet.js`, `team.js`, `liga.js`, `battle*.js`, `auth.js`,
+  `sync.js`, `eich.js`)
+- `assets/css/design/` — Styles des abgenommenen Designs (Shell, Dex, Team,
+  Sheet, Kampf, Intro, Footer)
+- `assets/screenshots/` — die Bilder aus diesem README
+- `server.js` — Express-Server für die statische Auslieferung
+- `backend/config/` — Django-Projektkonfiguration
+- `backend/api/` — Cache (`pokeapi.py`, `transform.py`), Auth (`auth_views.py`),
+  Konto-Daten (`team_views.py`, `collection_views.py`, `preset_views.py`,
+  `badge_views.py`, `battle_views.py`, `trainer_views.py`) und KI (`ai.py`,
+  `ai_views.py`, `prompts.py`)
+- `test/` — Frontend-Unit-Tests für `node --test`
+- `tools/capture-screenshots.js` — Playwright-Skript für die Screenshots
+- `deploy/` — nginx-vHost, systemd-Unit und die Deployment-Anleitung
+- `docs/` — Architektur und Plan des Backends
 
-## Dokumentation
+## Tests und Checks
 
-- [FEATURES.md](./FEATURES.md) – vollständiger Feature-Katalog inklusive Modul-Übersicht des Frontends
-- [backend/README.md](./backend/README.md) – Backend-Setup, komplette Endpoint-Tabelle und wie Cache, KI und Auth funktionieren
-- [.env.example](./.env.example) – Beispielkonfiguration (KI-Keys fürs Backend, Port des Frontend-Servers)
+Frontend-Tests laufen mit Node:
 
-## Status & Roadmap
+```bash
+npm test
+```
 
-Lern- und Portfolioprojekt. Das Backend ist in Meilensteinen entstanden: **M1** (Gerüst), **M2** (PokéAPI- und KI-Proxy) und **M3** (Login, Konto-Daten, Sync) sind fertig. Als Nächstes steht **M4 – DevSecOps** an: env-basierte Settings, Deployment und CI.
+Linter und Format-Prüfung:
 
-Bekannte Einschränkungen:
+```bash
+npm run lint
+npm run format:check
+```
 
-- Notizen sind im Backend-Datenmodell vorhanden, im Frontend aber noch nicht als UI ausgebaut.
-- Die Frontend-Tests decken bisher nur die Kampf-Logik ab; das Backend hat eine eigene Suite (`python manage.py test api`).
-- Das Backend läuft lokal mit SQLite und Entwickler-Settings; die Deployment-Härtung ist Teil von M4.
+Backend-Tests und Djangos eigene Checks:
+
+```bash
+.venv\Scripts\python.exe manage.py test api
+.venv\Scripts\python.exe manage.py check
+```
+
+Die Frontend-Tests decken bisher nur die Kampf-Logik ab. Das Backend hat eine
+eigene Suite für Konten, Presets, Orden, Kämpfe, Trainer und Namen.
+
+## Wie Cache und KI-Bremse arbeiten
+
+Die PokéAPI-Antworten liegen sieben Tage im Django-Cache
+(`POKEAPI_CACHE_TTL_DAYS`). `/api/pokemon/` holt Liste und alle 20 Detailseiten
+parallel und liefert sie fertig aufbereitet — eine Anfrage statt 21.
+
+Der KI-Proxy ist auf 30 Anfragen pro Minute und IP begrenzt
+([backend/api/throttling.py](./backend/api/throttling.py)), damit eine einzelne
+Seite das Guthaben eines API-Keys nicht leerlaufen lässt.
+
+## Deployment
+
+Der Live-Betrieb ist Schritt für Schritt in
+[deploy/DEPLOY.md](./deploy/DEPLOY.md) dokumentiert: gunicorn als
+systemd-Service, nginx als Reverse-Proxy mit Zertifikat, Postgres als Datenbank
+und WhiteNoise für die Statik. Der Express-Server läuft dort nicht mit; nginx
+liefert das Frontend direkt aus.
+
+## Weitere Doku
+
+- [FEATURES.md](./FEATURES.md) — vollständiger Feature-Katalog und
+  Modul-Übersicht des Frontends
+- [backend/README.md](./backend/README.md) — Backend-Setup und komplette
+  Endpoint-Tabelle
+- [docs/BACKEND.md](./docs/BACKEND.md) — Architektur und Meilensteine des
+  Backends
+- [deploy/DEPLOY.md](./deploy/DEPLOY.md) — Deployment auf einen eigenen Server
+- [.env.example](./.env.example) — Beispielkonfiguration
+
+## Repository-Hygiene
+
+Die lokale Datenbank `backend/db.sqlite3` ist von Git ignoriert und gehört nicht
+ins Repository. Ebenfalls nicht versioniert:
+
+- `.env`
+- `.venv/` und `node_modules/`
+- `backend/db.sqlite3` samt `-wal`/`-shm`
+- `backend/staticfiles/`
+- Log-Dateien und lokale Editor-Einstellungen
 
 ## Lizenz
 
-Zu Lernzwecken entstanden. Pokémon und zugehörige Marken gehören Nintendo, Game Freak und The Pokémon Company. Die Pokémon-Daten stammen aus der PokéAPI.
+Zu Lernzwecken entstanden. Pokémon und die zugehörigen Marken gehören Nintendo,
+Game Freak und The Pokémon Company. Die Pokémon-Daten stammen aus der PokéAPI.

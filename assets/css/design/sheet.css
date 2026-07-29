@@ -17,7 +17,6 @@
 }
 .sheet[data-open] { opacity: 1; pointer-events: auto; }
 .sheet__card {
-  --accent: var(--type);
   width: min(560px, 100%);
   border-radius: 26px 26px 0 0;
   padding: 1.4rem 1.3rem 1.6rem;
@@ -30,6 +29,23 @@
   overflow-x: hidden; /* sonst schiebt das Typ-Raster einen Balken raus */
 }
 .sheet__card > * { min-width: 0; }
+/* Nur zwei Sheets tragen eine Typfarbe: die Detailkarte (sheetKopf) und das
+   Arena-Sheet (kampfSheetFarbe) setzen dafür --type. Stand die Regel auf
+   .sheet__card, war --accent in allen übrigen Sheets ungültig – damit fiel
+   die ganze Glasfläche aus und die Schrift stand auf dem durchscheinenden
+   Raster (Typ-Filter: 1,6:1). */
+#sheetCard,
+#battleCard {
+  --accent: var(--type, var(--secondary));
+}
+/* Die übrigen Sheets sind reine Textflächen – Typ-Filter, Team speichern,
+   Warnung, Trainer. Auf dem hellen Aqua trägt weiße Schrift nicht, also
+   tiefere Fläche plus Schleier. Detailkarte und Arena bleiben, wie sie
+   sind: ihre Typfarbe ist gesättigt, sie sind die Referenz für den Look. */
+.sheet__card:not(#sheetCard, #battleCard) {
+  --surface-accent: color-mix(in srgb, var(--accent) 42%, #06303a);
+  --surface-scrim: rgba(5, 34, 42, 0.3);
+}
 .sheet[data-open] .sheet__card { transform: none; }
 .sheet__grab {
   width: 42px;
@@ -153,7 +169,6 @@
   transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* ---------- Typ-Raster im Filter ---------- */
 .typegrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -170,7 +185,9 @@
   padding: 0.6rem 0.5rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.16);
+  /* Dunkel getönt statt aufgehellt: die obere Reihe lag sonst im Glanzlicht
+     der Fläche und kam nur auf 3,7:1. */
+  background: rgba(5, 34, 42, 0.24);
   backdrop-filter: blur(10px);
   color: #fff;
   font-family: var(--font-ui);
@@ -180,6 +197,12 @@
   transition: transform 0.15s ease;
 }
 .type-btn:active { transform: scale(0.96); }
+/* Die Knöpfe sind keine .btn – ohne eigene Regel bliebe nur der Ring des
+   Browsers, der auf der dunklen Fläche kaum zu sehen ist. */
+.type-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
 .type-btn[aria-pressed="true"] {
   background: #fff;
   color: var(--ink);
@@ -191,8 +214,11 @@
 }
 .type-btn[aria-pressed="true"] img { filter: none; }
 .type-btn img { filter: brightness(0) invert(1); }
+/* Sechs Spalten passten nicht: bei 560px Sheet-Breite blieben knapp 80px je
+   Knopf, "Gestein" und "Psycho" wurden abgeschnitten (overflow: hidden).
+   Vier Spalten geben jedem Knopf so viel Platz wie auf dem Handy. */
 @media (min-width: 600px) {
-  .typegrid { grid-template-columns: repeat(6, 1fr); }
+  .typegrid { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* ---------- Toast ---------- */

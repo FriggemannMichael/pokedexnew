@@ -185,14 +185,23 @@ body[data-type] {
   75% { transform: translateY(-20px) rotate(8deg) scale(1.05); opacity: 0.45; }
 }
 
-/* ---------- Liquid Glass: die Rezeptur ---------- */
+/* ---------- Liquid Glass: die Rezeptur ----------
+
+   Die Fläche folgt --accent. Weiße Schrift braucht darunter aber eine
+   gewisse Tiefe: auf dem hellen Aqua (#4ecdc4) kam die Überschrift nur auf
+   1,8:1. Flächen, die weiße Schrift tragen, setzen darum --surface-accent
+   auf eine dunklere Spielart derselben Farbe (siehe .account, #typeSheet).
+   Ohne Angabe bleibt alles wie gehabt – die Detailkarte fasst das nicht an. */
 .lg-surface {
   background:
+    /* Schleier zuoberst: hebt weiße Schrift an, ohne den Glanz zu löschen.
+       Standardmäßig unsichtbar – nur Flächen mit viel Text setzen ihn. */
+    linear-gradient(0deg, var(--surface-scrim, transparent), var(--surface-scrim, transparent)),
     radial-gradient(55% 38% at 24% 4%, rgba(255, 255, 255, 0.55), transparent 55%),
     linear-gradient(125deg, transparent 0%, rgba(255, 255, 255, 0.2) 24%, transparent 38%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.1) 22%, transparent 46%),
-    radial-gradient(95% 85% at 85% 104%, color-mix(in srgb, var(--accent) 52%, #000) 0%, transparent 60%),
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 84%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 66%, #000) 100%);
+    radial-gradient(95% 85% at 85% 104%, color-mix(in srgb, var(--surface-accent, var(--accent)) 52%, #000) 0%, transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--surface-accent, var(--accent)) 84%, #fff) 0%, var(--surface-accent, var(--accent)) 46%, color-mix(in srgb, var(--surface-accent, var(--accent)) 66%, #000) 100%);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:

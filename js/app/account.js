@@ -38,6 +38,10 @@ function kontoFormZeigen(modus) {
   $("kontoForm").hidden = false;
   $("kontoSubmit").textContent =
     modus === "login" ? "Anmelden" : "Konto anlegen";
+  // Der Passwortmanager soll beim Anlegen ein neues Passwort vorschlagen,
+  // nicht das gespeicherte einsetzen.
+  $("kontoPasswort").autocomplete =
+    modus === "login" ? "current-password" : "new-password";
   $("kontoFehler").hidden = true;
   $("kontoName").focus();
 }
