@@ -102,6 +102,7 @@ function appContext() {
       .map((n) => `if (typeof ${n} !== "undefined") __app.${n} = ${n};`)
       .join("");
   for (const datei of [
+    "move-names-de.js",
     "gym-leaders.js",
     "battle-data.js",
     "battle-moves.js",
