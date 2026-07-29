@@ -49,24 +49,34 @@ $("historyAlle").onclick = () => {
   historieAnzeigen();
 };
 
+/* Den Kampf ins Konto schreiben – und ERST DANACH die Rangliste neu holen.
+
+   Vorher liefen beide Anfragen gleichzeitig los: /trainers antwortete oft
+   schneller, als der Kampf gespeichert war, und lieferte den Stand von vor
+   dem Kampf. Auf dem Server stand die Niederlage dann richtig, in der
+   Tabelle stand die alte Bilanz – bis man die Seite neu lud. */
+async function serverEintragen(eintrag) {
+  try {
+    const data = await apiAbruf("/battles", {
+      method: "POST",
+      body: JSON.stringify({ battle: eintrag }),
+    });
+    historieVomServer = data.battles || historieVomServer;
+    historieAnzeigen(); // die Serverliste enthaelt den Kampf jetzt auch
+    await trainerLaden(); // und die Rangliste die neue Bilanz
+  } catch {
+    /* offline oder Token abgelaufen: die lokale Historie steht schon */
+  }
+}
+
 /** Ein geschlagener Kampf: lokal ablegen, angemeldet auch ins Konto. */
 function historieEintragen(eintrag) {
   const liste = historieLokal();
   liste.unshift(eintrag);
   historieLokalSpeichern(liste);
-  if (istAngemeldet())
-    apiAbruf("/battles", {
-      method: "POST",
-      body: JSON.stringify({ battle: eintrag }),
-    })
-      .then((data) => {
-        historieVomServer = data.battles || historieVomServer;
-        historieAnzeigen(); // die Serverliste enthaelt den Kampf jetzt auch
-      })
-      .catch(() => {});
+  if (istAngemeldet()) serverEintragen(eintrag);
   historieAnzeigen();
   kontoStatsAnzeigen();
-  if (istAngemeldet()) trainerLaden(); // die eigene Bilanz in der Rangliste
 }
 
 historieAnzeigen();

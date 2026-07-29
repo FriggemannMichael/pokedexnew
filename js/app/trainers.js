@@ -21,6 +21,14 @@ function ranglisteLeeren() {
 const siegquote = (t) =>
   t.battles ? Math.round((t.wins / t.battles) * 100) : 0;
 
+/* Das Backend liefert nur Siege und Kämpfe – die Niederlagen sind die
+   Differenz. Sie sichtbar zu machen ist der Sinn der Sache: vorher zeigte
+   die Tabelle nur Siege, eine Niederlage bewegte also nichts. */
+const niederlagen = (t) => Math.max(0, t.battles - t.wins);
+
+/** Siege minus Niederlagen – danach ist sortiert, eine Niederlage kostet. */
+const punkte = (t) => t.wins - niederlagen(t);
+
 /* ---- Die Tabelle ---- */
 
 function rangZeileHTML(t, platz) {
@@ -29,8 +37,7 @@ function rangZeileHTML(t, platz) {
     <div class="rang${selbst}">
       <span class="rang__platz">${platz}.</span>
       <span class="rang__name">${escHtml(t.username)}</span>
-      <span class="rang__wert">${t.wins}</span>
-      <span class="rang__wert">${t.battles}</span>
+      <span class="rang__wert">${t.wins} : ${niederlagen(t)}</span>
       <span class="rang__wert">${t.battles ? siegquote(t) + " %" : "–"}</span>
     </div>`;
 }
@@ -38,7 +45,7 @@ function rangZeileHTML(t, platz) {
 function rangSortiert() {
   return [...trainerListe].sort(
     (a, b) =>
-      b.wins - a.wins ||
+      punkte(b) - punkte(a) ||
       siegquote(b) - siegquote(a) ||
       a.username.localeCompare(b.username),
   );
@@ -56,7 +63,7 @@ function ranglisteRendern() {
   }
   box.innerHTML =
     `<div class="rang rang--kopf"><span></span><span>Trainer</span>
-      <span class="rang__wert">Siege</span><span class="rang__wert">Kämpfe</span>
+      <span class="rang__wert">Bilanz</span>
       <span class="rang__wert">Quote</span></div>` +
     rangSortiert()
       .map((t, i) => rangZeileHTML(t, i + 1))
@@ -81,7 +88,7 @@ function trainerZeile(t) {
   zeile.innerHTML = `
     <span class="trainer-row__kopf">
       <span class="trainer-row__name">${escHtml(t.username)}</span>
-      <span class="trainer-row__meta">${t.wins} Siege · ${t.battles} Kämpfe</span>
+      <span class="trainer-row__meta">${t.wins} Siege · ${niederlagen(t)} Niederlagen</span>
     </span>
     <span class="trainer-row__team">${trainerMinisHTML(t.pokemonIds)}</span>`;
   zeile.onclick = () => trainerKampf(t);
