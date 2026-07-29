@@ -30,8 +30,8 @@ PokéAPI und übernimmt das Holen, Cachen und Speichern.
 
 - **Cachen:** Das Backend holt Daten einmal und liefert sie schnell aus →
   weniger Anfragen an die PokéAPI.
-- **Speichern:** Team, Favoriten, Ratings, Notizen und Battle-Historie landen
-  in einer echten Datenbank statt nur im `localStorage`.
+- **Speichern:** Team, Favoriten, Notizen, gespeicherte Teams, Orden und
+  Battle-Historie landen in einer echten Datenbank statt nur im `localStorage`.
 - **Doku:** Eine testbare API mit Swagger-Oberfläche – gut fürs Portfolio.
 
 ## Ordnerstruktur (Monorepo)
@@ -61,17 +61,18 @@ Das Frontend muss dafür **nicht** umgebaut werden.
 | API-Doku  | drf-spectacular (Swagger)      | API im Browser anschauen und testen |
 | CORS      | django-cors-headers            | Frontend darf das Backend aufrufen  |
 
-Login (JWT), PostgreSQL, Docker und Deployment kommen **später** – Schritt für
-Schritt, nicht alles auf einmal.
+Login, PostgreSQL und Deployment kamen **später** – Schritt für Schritt, nicht
+alles auf einmal. Inzwischen sind sie da: Login läuft über DRF-Token (nicht JWT),
+Postgres kommt in Produktion über `DATABASE_URL`, lokal bleibt es bei SQLite.
 
 ## Die Phasen (Meilensteine auf GitHub)
 
-| Meilenstein                   | Inhalt                                                  |
-| ----------------------------- | ------------------------------------------------------- |
-| **M1 – Backend-Gerüst**       | Django + DRF + Health-Endpoint + Swagger + diese Doku   |
-| **M2 – Daten holen & cachen** | PokéAPI-Proxy + KI-Proxy von Node nach Django umziehen  |
-| **M3 – Login & Speichern**    | Accounts + Datenbank für Team/Favoriten/Ratings/Notizen |
-| **M4 – DevSecOps**            | Docker, CI/CD, Deployment, Security (nächster Kurs)     |
+| Meilenstein                   | Inhalt                                                 |
+| ----------------------------- | ------------------------------------------------------ |
+| **M1 – Backend-Gerüst**       | Django + DRF + Health-Endpoint + Swagger + diese Doku  |
+| **M2 – Daten holen & cachen** | PokéAPI-Proxy + KI-Proxy von Node nach Django umziehen |
+| **M3 – Login & Speichern**    | Accounts + Datenbank für Team/Favoriten/Notizen        |
+| **M4 – Deployment**           | Env-Settings, Postgres, WhiteNoise, gunicorn + nginx   |
 
 ## Lokal starten (sobald M1 gebaut ist)
 
@@ -94,23 +95,23 @@ Dann im Browser:
 **M1 ist gebaut:** Django, Django REST Framework, Health-Endpoint,
 Swagger/OpenAPI und CORS liegen unter `backend/`.
 
-**M2 ist gebaut:** PokeAPI-Zugriff _und_ KI-Anfragen laufen jetzt komplett ueber
+**M2 ist gebaut:** PokéAPI-Zugriff _und_ KI-Anfragen laufen jetzt komplett über
 das Django-Backend.
 
-Konkret hat sich dadurch geaendert:
+Konkret hat sich dadurch geändert:
 
-- Das Frontend spricht **nicht mehr direkt** mit der PokeAPI. Alle Zugriffe
-  laufen ueber das Backend; `js/app/api.js` haelt nur noch einen kleinen
-  Fallback-Datensatz bereit, falls das Backend nicht laeuft.
-- Das **Nachladen der Detailseiten** ist ins Backend gewandert: Frueher holte der
-  Browser fuer die erste Seite 21 Ressourcen (1 Liste + 20 Details), heute
-  genuegt **eine** Anfrage an `/api/pokemon/`.
+- Das Frontend spricht **nicht mehr direkt** mit der PokéAPI. Alle Zugriffe
+  laufen über das Backend; `js/app/api.js` hält nur noch einen kleinen
+  Fallback-Datensatz bereit, falls das Backend nicht läuft.
+- Das **Nachladen der Detailseiten** ist ins Backend gewandert: Früher holte der
+  Browser für die erste Seite 21 Ressourcen (1 Liste + 20 Details), heute
+  genügt **eine** Anfrage an `/api/pokemon/`.
 - Die **KI** ist von Node (`server.js`) nach Django gezogen, samt Rate-Limit
   (30 Anfragen pro Minute und IP). Inzwischen liegen dort auch die **Prompts**
   (`backend/api/prompts.py`): Das Frontend schickt nur noch Rohdaten an einen
   Endpoint je KI-Funktion (`backend/api/ai_views.py`) und bekommt fertigen Text
-  bzw. fertiges JSON zurueck. Faellt ein Anbieter aus, nimmt `backend/api/ai.py`
-  automatisch den naechsten.
+  bzw. fertiges JSON zurück. Fällt ein Anbieter aus, nimmt `backend/api/ai.py`
+  automatisch den nächsten.
 - Die alte Frontend-Transformationslogik (`createPokemonData`, Typ-Filter) ist
   entfallen – sie steckt jetzt in `backend/api/transform.py` und
   `backend/api/views.py`.
@@ -118,6 +119,21 @@ Konkret hat sich dadurch geaendert:
 **Node ist damit fast weg:** `server.js` liefert nur noch die statischen Dateien
 aus (Port 3000). Express-Zusatzpakete (`cors`, `dotenv`, `node-fetch`) sind
 entfallen.
+
+**M3 ist gebaut:** Token-Login (`/api/auth`), dazu Team, Favoriten, Notizen,
+Presets, Orden und Kampfhistorie pro Konto in der Datenbank. Das Frontend gleicht
+sie über `js/app/sync.js` ab; ohne Konto bleibt alles im `localStorage`. Details
+dazu in [../backend/README.md](../backend/README.md).
+
+**M4 ist gebaut:** Die Settings lesen ihre Werte aus der Umgebung
+(`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`,
+`DJANGO_CSRF_TRUSTED_ORIGINS`), Postgres kommt über `DATABASE_URL`, die Statik
+liefert WhiteNoise aus. Live läuft das Ganze unter
+<https://pokedex.friggemann.eu> mit gunicorn hinter nginx – die Anleitung steht
+in [../deploy/DEPLOY.md](../deploy/DEPLOY.md).
+
+Docker und CI sind bewusst **nicht** Teil von M4 geblieben; deployt wird per
+Anleitung auf einen eigenen Server.
 
 ## Beide Teile starten
 
@@ -131,8 +147,5 @@ python manage.py runserver        # http://127.0.0.1:8000
 npm start                         # http://localhost:3000
 ```
 
-Laeuft das Backend nicht, faellt das Frontend automatisch auf die oeffentliche
-PokeAPI zurueck. Die KI-Funktionen sind dann still deaktiviert.
-
-**Als Naechstes:** M3 (Login und echte Persistenz fuer Team, Favoriten, Ratings,
-Notizen und Battle-Historie) und danach M4 (Docker, CI/CD, Deployment, Security).
+Läuft das Backend nicht, fällt das Frontend automatisch auf die öffentliche
+PokéAPI zurück. Die KI-Funktionen sind dann still deaktiviert.

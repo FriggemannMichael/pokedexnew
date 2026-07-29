@@ -93,3 +93,6 @@ Thumbs.db:encryptable
 *.orig
 *.rej
 
+
+# Balance-Simulation (PokeAPI-Cache)
+tools/.balance-cache.json
