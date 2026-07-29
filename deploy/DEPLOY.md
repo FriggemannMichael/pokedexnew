@@ -189,6 +189,15 @@ Im Browser https://pokedex.friggemann.eu/ öffnen:
 
 ## Später aktualisieren (Redeploy)
 
+> **Vorher:** die `?v=`-Marke in `index.html` hochzählen (einmal für alle
+> Dateien, z. B. `?v=20260729` → `?v=20260730`). Cloudflare cacht `.js` und
+> `.css` sonst nach eigenem Standard weiter und liefert alte Dateien neben
+> neuen aus — beim Umzug der Liga-Daten kam so das alte `battle-data.js`
+> zusammen mit dem neuen `gym-leaders.js` an, beide deklarierten
+> `GYM_LEADERS`, und der Kampf war live kaputt. `index.html` selbst cacht
+> Cloudflare nicht (`cf-cache-status: DYNAMIC`), die neue Marke greift also
+> sofort.
+
 ```bash
 cd /opt/pokedex && git pull
 .venv/bin/pip install -r backend/requirements.txt          # nur bei neuen Deps
