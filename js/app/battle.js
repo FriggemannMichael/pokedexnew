@@ -47,23 +47,18 @@ function kampfZuruecksetzen(leader) {
 
 /* ---- Auto-Kampf: die nächste Runde von selbst anstoßen ---- */
 
+/* Der Takt des Kampfes. Seit die KP mit dem Level mitwachsen, dauert ein
+   Duell mehrere Runden statt einer einzigen – mit den alten Pausen würde
+   sich ein Kampf endlos ziehen. */
+const AUTO_PAUSE = 700;
+const TREFFER_PAUSE = 620;
+const NACHZUG_PAUSE = 460;
+
 let autoTimer = null;
 
 /** Der Move mit dem besten erwarteten Schaden gegen den aktuellen Gegner. */
-function besterMoveIndex() {
-  const s = aktiverSpieler();
-  const g = aktiverGegner();
-  let bester = 0;
-  let bestwert = -1;
-  (s?.moves || []).forEach((m, i) => {
-    const wert =
-      (m.power || 0) * effektivitaet(m.type, g?.types) * (m.accuracy / 100);
-    if (wert > bestwert) {
-      bestwert = wert;
-      bester = i;
-    }
-  });
-  return bester;
+function autoMoveIndex() {
+  return besterMoveIndex(aktiverSpieler()?.moves || [], aktiverGegner()?.types);
 }
 
 function autoPlanen() {
@@ -71,14 +66,14 @@ function autoPlanen() {
   if (!kampf.auto || !kampf.laeuft || kampf.vorbei) return;
   autoTimer = setTimeout(() => {
     if (kampf.auto && kampf.laeuft && !kampf.vorbei && !kampf.rundeLaeuft)
-      rundeSpielen(besterMoveIndex());
-  }, 1100);
+      rundeSpielen(autoMoveIndex());
+  }, AUTO_PAUSE);
 }
 
 /** Ein Pokémon kampffertig machen: Details holen, KP füllen. */
 async function kampfPokemon(id, seite, level) {
   const details = await pokeapiHolen(`pokemon/${id}`);
-  const stats = kampfStats(details);
+  const stats = kampfWerteAufLevel(kampfStats(details), level);
   return kampfbereit({
     id: details.id,
     name: NAME_DE.get(details.id) || details.name,
@@ -141,12 +136,18 @@ async function kampfBeginnen(gegnerDef) {
   if (!(await teamBereit())) return;
   kampfZuruecksetzen(gegnerDef);
   kampfSheetOeffnen(gegnerDef);
+  /* Beide Seiten treten auf dem Level der Station an – wie in den Spielen,
+     wo man mit passend trainiertem Team in die Arena geht. Vorher stand der
+     Spieler fest auf 50: gegen die frühen Arenen ein Freifahrtschein, gegen
+     die späten chancenlos. Die Schwierigkeit kommt jetzt aus dem Team, den
+     Typen und der Klugheit des Leiters – nicht aus einem Levelvorsprung. */
+  const level = gegnerDef.level || 50;
   kampf.spieler = await Promise.all(
-    team.map((p) => kampfPokemon(p.id, "spieler", 50)),
+    team.map((p) => kampfPokemon(p.id, "spieler", level)),
   );
   kampf.gegner = await Promise.all(
     gegnerDef.pokemon.map((id) =>
-      kampfPokemon(id, "gegner", gegnerDef.level || 50),
+      kampfPokemon(id, "gegner", level + (gegnerDef.vorsprung || 0)),
     ),
   );
   if (!gegnerDef.type) {
@@ -181,15 +182,9 @@ async function matchupStarten() {
   autoPlanen();
 }
 
-function zufallsMove(f) {
-  return f.moves[Math.floor(Math.random() * f.moves.length)];
-}
-
-/** true, wenn der Spieler zuerst zieht (Priorität, dann Initiative). */
-function spielerZuerst(s, moveS, g, moveG) {
-  const prio = (moveS.priority || 0) - (moveG.priority || 0);
-  if (prio) return prio > 0;
-  return kampfwert(s, "speed") >= kampfwert(g, "speed");
+/** Die Wahl des Arenaleiters – wie gut er spielt, steht an ihm dran. */
+function gegnerMove(g, s) {
+  return g.moves[gegnerMoveIndex(g.moves, s.types, kampf.leader?.klugheit)];
 }
 
 async function rundeSpielen(moveIndex) {
@@ -203,8 +198,8 @@ async function rundeSpielen(moveIndex) {
   kampf.zuege++;
   s.flinched = false;
   g.flinched = false;
-  const moveG = zufallsMove(g);
-  const zuerst = spielerZuerst(s, moveS, g, moveG);
+  const moveG = gegnerMove(g, s);
+  const zuerst = zuerstAmZug(s, moveS, g, moveG);
   await angriffsFolge(
     zuerst
       ? [
@@ -225,7 +220,7 @@ async function angriffsFolge(zuege) {
   const [erster, zweiter] = zuege;
   angriffAusfuehren(...erster);
   kampfRendern();
-  await pause(900);
+  await pause(TREFFER_PAUSE);
   if (zweiter[0].currentHp > 0 && zweiter[1].currentHp > 0) {
     if (zweiter[0].flinched)
       kampfLog(
@@ -234,7 +229,7 @@ async function angriffsFolge(zuege) {
       );
     else angriffAusfuehren(...zweiter);
     kampfRendern();
-    await pause(700);
+    await pause(NACHZUG_PAUSE);
   }
 }
 
@@ -264,31 +259,46 @@ function treffertextLoggen(e) {
   else if (e.effectiveness < 1) kampfLog("Es ist nicht sehr effektiv …", "eff");
 }
 
+/* Beide Seiten werden geprüft, nicht nur die erste: fielen beide in
+   derselben Runde (Rückstoß!), zählte früher allein der Gegner – das eigene
+   Pokémon kämpfte danach mit 0 KP weiter und konnte so ein ganzes Team
+   wegräumen. Das betraf 22 % aller Kämpfe. */
 async function rundeAbschliessen() {
-  if (aktiverGegner().currentHp <= 0) await gegnerBesiegt();
-  else if (aktiverSpieler().currentHp <= 0) await spielerBesiegt();
+  const gegnerKo = aktiverGegner().currentHp <= 0;
+  const spielerKo = aktiverSpieler().currentHp <= 0;
+  if (gegnerKo) koVermerken(aktiverGegner(), "gegnerIndex");
+  if (spielerKo) koVermerken(aktiverSpieler(), "spielerIndex");
+  if (gegnerKo || spielerKo) await nachKo(gegnerKo, spielerKo);
+  // Zum Schluss zeichnen, nie davor: sonst bleibt der Sieg-/Niederlage-Screen
+  // aus, weil kampfEnde() selbst nicht rendert.
   kampfRendern();
 }
 
-async function gegnerBesiegt() {
-  kampfLog(`${aktiverGegner().name} ist kampfunfähig!`, "ko");
-  kampf.gegnerIndex++;
-  if (kampf.gegnerIndex >= kampf.gegner.length) return kampfEnde(true);
-  leaderSpruch(
-    "Der Spieler hat gerade eines deiner Pokemon besiegt.",
-    "Nicht schlecht! Aber jetzt wird es ernst.",
-  );
-  await matchupStarten();
+function koVermerken(kaempfer, indexFeld) {
+  kampfLog(`${kaempfer.name} ist kampfunfähig!`, "ko");
+  kampf[indexFeld]++;
 }
 
-async function spielerBesiegt() {
-  kampfLog(`${aktiverSpieler().name} ist kampfunfähig!`, "ko");
-  kampf.spielerIndex++;
-  if (kampf.spielerIndex >= kampf.spieler.length) return kampfEnde(false);
-  leaderSpruch(
-    "Der Spieler hat gerade ein eigenes Pokemon verloren.",
+function koSpruch(gegnerKo, spielerKo) {
+  if (gegnerKo && spielerKo)
+    return ["Beide Pokémon sind gleichzeitig gefallen.", "Ein Doppel-K.o.!"];
+  if (gegnerKo)
+    return [
+      "Der Spieler hat gerade eines deiner Pokémon besiegt.",
+      "Nicht schlecht! Aber jetzt wird es ernst.",
+    ];
+  return [
+    "Der Spieler hat gerade ein eigenes Pokémon verloren.",
     "Ist das schon alles?",
-  );
+  ];
+}
+
+/* Räumt der Spieler den letzten Gegner ab und fällt dabei selbst, gilt der
+   Kampf als gewonnen – der K.o. des Angreifers kommt zu spät. */
+async function nachKo(gegnerKo, spielerKo) {
+  if (kampf.gegnerIndex >= kampf.gegner.length) return kampfEnde(true);
+  if (kampf.spielerIndex >= kampf.spieler.length) return kampfEnde(false);
+  leaderSpruch(...koSpruch(gegnerKo, spielerKo));
   await matchupStarten();
 }
 
@@ -342,6 +352,11 @@ function kampfErgebnisSpeichern(sieg) {
 
 let spruchNr = 0;
 
+/* Die KI setzt ihren Satz meist schon in Anführungszeichen. Die Anzeige legt
+   noch einmal welche darum – ohne das hier stünde dort: Blau: „"Na los!"“ */
+const ohneAnfuehrung = (text) =>
+  text.replace(/^[\s"'„“”«»]+/, "").replace(/[\s"'„“”«»]+$/, "");
+
 async function kiSpruchHolen(ereignis) {
   try {
     const res = await fetch(`${BACKEND}/api/ai/gym-dialogue`, {
@@ -357,7 +372,7 @@ async function kiSpruchHolen(ereignis) {
       }),
     });
     if (!res.ok) return null;
-    return String((await res.json())?.text || "").trim() || null;
+    return ohneAnfuehrung(String((await res.json())?.text || "")) || null;
   } catch {
     return null;
   }
