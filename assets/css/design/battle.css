@@ -110,7 +110,8 @@
 /* ---------- Rangliste (Tabelle im Kampf-Bereich) ---------- */
 .rang {
   display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) 3rem 3.6rem 3.2rem;
+  /* Platz · Trainer · Bilanz (Siege : Niederlagen) · Quote */
+  grid-template-columns: 1.6rem minmax(0, 1fr) 3.6rem 3.2rem;
   gap: 0.5rem;
   align-items: center;
   padding: 0.45rem 0.3rem;
