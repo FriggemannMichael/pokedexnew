@@ -4,6 +4,11 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
+/* Im Browser laedt index.html die Namenstabelle vor battle-moves.js; unter
+   node muss sie vor dem require global stehen, sonst greift der Rueckfall. */
+const { MOVE_NAMEN_DE } = require("../js/app/move-names-de.js");
+globalThis.MOVE_NAMEN_DE = MOVE_NAMEN_DE;
+
 const {
   moveAnzeige,
   moveWert,
@@ -24,9 +29,27 @@ test("moveAnzeige: nimmt den deutschen Namen aus der PokeAPI-Antwort", () => {
   assert.equal(moveAnzeige(move), "Luftschnitt");
 });
 
-test("moveAnzeige: ohne deutschen Namen bleibt der englische lesbar", () => {
+/* Ab Generation 8 fehlt der deutsche Name in der PokeAPI ganz - genau dafuer
+   gibt es move-names-de.js. Der Kampflog schrieb sonst "wave crash". */
+test("moveAnzeige: springt fuer neue Attacken auf die Namenstabelle", () => {
+  assert.equal(
+    moveAnzeige({ name: "wave-crash", names: [] }),
+    "Wellentackle",
+  );
+  assert.equal(moveAnzeige({ name: "ice-spinner", names: [] }), "Eiskreisel");
+});
+
+test("moveAnzeige: kennt weder PokeAPI noch Tabelle den Namen, bleibt Englisch", () => {
   assert.equal(moveAnzeige({ name: "double-edge", names: [] }), "double edge");
   assert.equal(moveAnzeige({ name: "tackle" }), "tackle");
+});
+
+test("die Namenstabelle deckt die Luecken der PokeAPI ab", () => {
+  assert.ok(Object.keys(MOVE_NAMEN_DE).length >= 76);
+  Object.entries(MOVE_NAMEN_DE).forEach(([slug, name]) => {
+    assert.match(slug, /^[a-z0-9-]+$/, `${slug} ist kein PokeAPI-Slug`);
+    assert.ok(name && !/[a-z]-[a-z]/.test(name), `${slug}: "${name}" sieht englisch aus`);
+  });
 });
 
 /* ---- Bewertung und Auswahl ---- */

@@ -46,10 +46,14 @@ function moveKandidaten(details) {
 
 /* Den deutschen Namen liefert die PokéAPI in derselben Antwort mit – es
    kostet also keine Zusatzanfrage, "Luftschnitt" statt "air slash" zu zeigen.
-   Fehlt er, bleibt der englische Name mit Bindestrichen als Rückfall. */
+
+   Für die Attacken ab Generation 8 fehlt er dort aber ganz; die springt
+   MOVE_NAMEN_DE ein (move-names-de.js). Bleibt beides leer, steht wie bisher
+   der englische Name mit Leerzeichen da. */
 function moveAnzeige(d) {
   const de = (d.names || []).find((n) => n.language?.name === "de");
-  return de?.name || d.name.replace(/-/g, " ");
+  const tabelle = typeof MOVE_NAMEN_DE !== "undefined" ? MOVE_NAMEN_DE : {};
+  return de?.name || tabelle[d.name] || d.name.replace(/-/g, " ");
 }
 
 async function moveDetails(url) {
